@@ -1,0 +1,65 @@
+// & is the caller's variable itself, not a copy written back: a global the
+// function also changes, one variable given twice, and an element given twice
+// each end as a true reference leaves them.
+int total : 0
+real level : 1.5
+int v[3] : {1, 2, 3}
+
+fun <> = add(&n: int) {
+  n +: 1
+  total +: 10
+}
+
+fun <> = twice(&a: int, &b: int) {
+  a +: 1
+  b +: 1
+}
+
+fun <int> = watch(&n: int) {
+  n : 7
+  return total
+}
+
+fun <> = scale(&x: real, by: real) {
+  x : x * by
+  level +: 1.0
+}
+
+fun <> = relay(&n: int) {
+  twice(n, n)
+}
+
+fun <> = upper(&c: char) {
+  c : char(int(c) - 32)
+}
+
+fun <> = main() {
+  add(total)
+  ? total
+  int x : 0
+  twice(x, x)
+  ? x
+  twice(v[0], v[0])
+  ? v
+  ? watch(total) total
+  scale(level, 2.0)
+  ? level
+  relay(x)
+  relay(v[2])
+  ? x v
+
+  real r[2] : {1.0, 2.0}
+  scale(r[1], r[1])
+  ? r
+
+  // The index is worked out once, before the call.
+  int i : 1
+  twice(v[i], i)
+  ? i v
+
+  char c : 'a'
+  upper(c)
+  char s[4] : "abc"
+  upper(s[1])
+  ? c s
+}

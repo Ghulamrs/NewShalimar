@@ -1,0 +1,13 @@
+// A run-time error names the line of the statement that failed, also when a
+// function called on that line has since run statements of its own.
+fun <int> = half(n: int) {
+  int h : n / 2
+  return h
+}
+
+fun <> = main() {
+  int zero : 0
+  ? "start"
+  int x : half(8) / zero
+  ? x
+}

@@ -1,0 +1,6 @@
+uses atoi
+
+fun <> = main() {
+  ? "before"
+  ? atoi("99999999999")
+}

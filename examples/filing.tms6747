@@ -1,0 +1,5 @@
+examples/filing.shm:17:5: warning: 'write' and every other file call is left out: the C6747 has no files
+        write(file, int(text[i]))
+        ^
+lines 0 characters 0 
+a file that is not there: -1 

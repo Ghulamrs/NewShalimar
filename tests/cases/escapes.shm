@@ -1,0 +1,8 @@
+fun <> = main() {
+  ? "say \"hi\"\nand\tgo \\ on"
+  char q : '\''
+  char n : '\n'
+  ? "it" q "s" int(n) int('\t') int('\\') int('"') int('\"')
+  char s[16] : "a\"b"
+  ? s s[1]
+}

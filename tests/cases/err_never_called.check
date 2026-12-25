@@ -1,0 +1,6 @@
+tests/cases/err_never_called.shm:2:13: warning: 'f' is never called
+    fun <int> = f(n: int) { }
+                ^
+tests/cases/err_never_called.shm:2:13: error: 'f' can finish without a return
+    fun <int> = f(n: int) { }
+                ^

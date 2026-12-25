@@ -1,0 +1,11 @@
+// with: readings.c
+// C, an array: n counts v, and the call leaves it out.
+uses <real> = mean(v[n]: real)
+uses <> = shift(v[n]: real, by: real)
+
+fun <> = main() {
+  real v[5] : {4.0, 9.5, 1.5, 7.0, 3.0}
+  ? mean(v)
+  shift(v, 0.5)
+  ? prec(1) v
+}

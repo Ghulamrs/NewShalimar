@@ -1,0 +1,3 @@
+tests/cases/err_len_scalar.shm:4:1: error: len() needs an array, got int
+      ? len(3)
+    ^

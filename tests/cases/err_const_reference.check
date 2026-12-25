@@ -1,0 +1,3 @@
+tests/cases/err_const_reference.shm:6:8: error: 'a' is a constant and cannot be passed by reference
+      bump(a)
+           ^

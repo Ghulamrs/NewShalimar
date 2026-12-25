@@ -1,0 +1,19 @@
+tests/cases/filing_all.shm:15:11: warning: 'create' and every other file call is left out: the C6747 has no files
+      int f : create("tests/out/paragraph.txt")
+              ^
+written -1 
+[?] 
+[?] 
+[?] 
+[] 
+[] 
+[] 
+[] 
+[] 
+[] 
+[] 
+[] 
+[] 
+[] 
+long line 0 wrong 0 
+closed -1 

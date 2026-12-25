@@ -1,0 +1,60 @@
+// ref_element_once.shm
+// An element passed by reference has its index worked out once: what the
+// function is given is what it changes.
+int calls : 0
+
+fun <int> = next() {
+  calls +: 1
+  return calls - 1
+}
+
+fun <> = bump(&n: int) {
+  n +: 1
+}
+
+fun <int> = halve(&x: real) {
+  x : x / 2.
+  return 7
+}
+
+fun <> = swap(&a: int, &b: int) {
+  int kept : a
+  a : b
+  b : kept
+}
+
+fun <> = advance(&k: int, &n: int) {
+  k +: 1
+  n : 0
+}
+
+fun <> = capital(&c: char) {
+  c : char(int(c) - 32)
+}
+
+fun <> = main() {
+  int v[4] : {10, 20, 30, 40}
+  bump(v[next()])
+  ? v calls
+  swap(v[next()], v[next()])
+  ? v calls
+
+  real r[2] : {5., 6.}
+  calls : 0
+  ? halve(r[next()]) r calls
+
+  int m[2][2] : {{1, 2}, {3, 4}}
+  calls : 0
+  bump(m[next()][next()])
+  ? m
+  ? "calls" calls
+
+  char day[2][8] : {"mon", "tue"}
+  calls : 0
+  capital(day[next()][0])
+  ? day[0] day[1] calls
+
+  int k : 0
+  advance(k, v[k])
+  ? v k
+}

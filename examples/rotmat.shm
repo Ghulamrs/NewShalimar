@@ -1,0 +1,43 @@
+// rotmat.shm
+// The three axis rotations and the
+// composite RotMat = Rz Ry Rx. Each
+// builder fills a caller's 3x3: an
+// array argument is a reference.
+//
+// Right-handed - the -sin sits in
+// the row above the row holding the
+// 1.0, counting round. rotations.shm
+// writes the same three as literals.
+//
+// The builders and matmul are in
+// include/rotate.shm.
+
+include "include/rotate.shm"
+
+fun <> = main() {
+  real R[3][3]
+
+  RotMat(rad(0.0), rad(0.0), rad(90.0), R)
+  ? "yaw 90"
+  ? R
+
+  RotMat(rad(90.0), rad(0.0), rad(0.0), R)
+  ? "roll 90"
+  ? R
+
+  RotMat(rad(90.0), rad(90.0), rad(90.0), R)
+  ? "roll pitch yaw 90"
+  ? R
+}
+// expected: yaw 90
+// expected:  0.000000   1.000000   0.000000
+// expected: -1.000000   0.000000   0.000000
+// expected:  0.000000   0.000000   1.000000
+// expected: roll 90
+// expected:  1.000000   0.000000   0.000000
+// expected:  0.000000   0.000000   1.000000
+// expected:  0.000000  -1.000000   0.000000
+// expected: roll pitch yaw 90
+// expected:  0.000000   0.000000   1.000000
+// expected: -0.000000  -1.000000   0.000000
+// expected:  1.000000  -0.000000   0.000000

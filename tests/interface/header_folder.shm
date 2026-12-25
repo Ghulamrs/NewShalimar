@@ -1,0 +1,8 @@
+// refused: no function called 'g'
+// The header is the one beside the file that declares, whatever stands where the program is built.
+include "sub/part.shm"
+
+fun <> = main() {
+  ? g(5)
+}
+// refused on Linux: to 'const char*' is ambiguous

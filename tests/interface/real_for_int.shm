@@ -1,0 +1,6 @@
+// refused: is a real where an int crosses
+uses <int> = next(a: int)
+
+fun <> = main() {
+  ? next(2.7)
+}

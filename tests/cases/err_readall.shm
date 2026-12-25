@@ -1,0 +1,10 @@
+uses open, readall
+fun <> = main() {
+  int f : open("tests/out/no-such-file")
+  int n : 0
+  n : readall(f)
+  page : readall(f)
+  char line[80] : readall(f)
+  char good[2][80] : readall(f, 2)
+  ? readall(f)
+}

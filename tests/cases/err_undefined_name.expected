@@ -1,0 +1,3 @@
+tests/cases/err_undefined_name.shm:2:5: error: Undefined variable 'x'
+      ? x
+        ^

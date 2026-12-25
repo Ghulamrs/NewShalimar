@@ -1,0 +1,4 @@
+fun <> = main() {
+  const real RATE : 0.5
+  ? RATE
+}

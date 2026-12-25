@@ -1,0 +1,10 @@
+fun <> = main() {
+  char c : 'a'
+  char s[8] : "x y"
+  ? c 'Z' int('0')
+  if s[1] = ' ' {
+    ? "space at 1"
+  }
+  ? ''' int(''')
+  ? char(int(c) - int('a') + int('A'))
+}

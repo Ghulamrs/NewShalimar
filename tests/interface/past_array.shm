@@ -1,0 +1,8 @@
+// with: c.c p.cpp
+// C that writes past the end of an array is found when it returns.
+uses <int> = past(v[n]: int)
+
+fun <> = main() {
+  int v[3]
+  ? past(v)
+}

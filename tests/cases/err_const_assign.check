@@ -1,0 +1,3 @@
+tests/cases/err_const_assign.shm:3:3: error: 'MAX' is a constant and cannot be assigned
+      MAX +: 1
+      ^

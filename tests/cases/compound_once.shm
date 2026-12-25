@@ -1,0 +1,42 @@
+// compound_once.shm
+// +: and -: work out an element's index once: what is read is what is written.
+int calls : 0
+
+fun <int> = next() {
+  calls +: 1
+  return calls - 1
+}
+
+fun <int> = move(&k: int) {
+  k : k + 1
+  return 100
+}
+
+fun <> = main() {
+  int v[4] : {10, 20, 30, 40}
+  v[next()] +: 1
+  v[next()] -: 5
+  ? v
+  ? "calls" calls
+
+  real r[3] : {1.5, 2.5, 3.5}
+  calls : 0
+  r[next()] +: 0.25
+  ? r calls
+
+  int m[2][2] : {{1, 2}, {3, 4}}
+  calls : 0
+  m[next()][next()] +: 10
+  ? m
+  ? "calls" calls
+
+  char day[2][12] : {"Mon", "Tues"}
+  calls : 0
+  day[next()] +: "day"
+  day[next()] +: 'd'
+  ? day[0] day[1] calls
+
+  int k : 0
+  v[k] +: move(k)
+  ? v k
+}

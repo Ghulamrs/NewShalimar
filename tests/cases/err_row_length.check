@@ -1,0 +1,30 @@
+tests/cases/err_row_length.shm:3:1: error: A row left out here has no length: write its commas
+      real c[2][2][2] : {{p[0], p[1]}, {,}}
+    ^
+tests/cases/err_row_length.shm:12:1: error: A list of 2 does not fill an array of 3: write every entry, or its comma
+      m[0] : {7, 8}
+    ^
+tests/cases/err_row_length.shm:13:1: error: A list of 4 does not fill an array of 3: write every entry, or its comma
+      m[0] : {7, 8, 9, 10}
+    ^
+tests/cases/err_row_length.shm:14:1: error: An array of 2 cannot replace one of 3
+      m[1] : w
+    ^
+tests/cases/err_row_length.shm:15:1: error: An array of 2 x 2 cannot replace one of 3 x 2
+      q[0] : t
+    ^
+tests/cases/err_row_length.shm:16:1: error: A list of 2 x 2 does not fill an array of 3 x 2: write every entry, or its comma
+      q[0] : {w, w}
+    ^
+tests/cases/err_row_length.shm:17:1: error: An array of 3 cannot replace one of 2
+      q[0][1] : v
+    ^
+tests/cases/err_row_length.shm:18:1: error: The rows of a list must be equally long: one has 3, another 2
+      j : {v, w}
+    ^
+tests/cases/err_row_length.shm:19:1: error: The rows of a list must be equally long: one has 2, another 3
+      k : {{1, 2}, v}
+    ^
+tests/cases/err_row_length.shm:20:1: error: A row left out here has no length: write its commas
+      l : {{{1, 2}, {3, 4}}, {,}}
+    ^

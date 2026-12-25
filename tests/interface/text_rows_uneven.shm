@@ -1,0 +1,8 @@
+// refused: line 6 may leave rows of text with different lengths
+// One count for all rows is refused where a list gives the rows lengths of their own.
+uses <> = fill_rows(t[n][m]: char)
+
+fun <> = main() {
+  t : {"ab", "cde"}
+  fill_rows(t)
+}

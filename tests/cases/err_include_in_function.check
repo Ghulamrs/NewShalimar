@@ -1,0 +1,3 @@
+tests/cases/err_include_in_function.shm:2:3: error: 'include' belongs outside every function
+      include "include/units.shm"
+      ^

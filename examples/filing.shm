@@ -1,0 +1,47 @@
+// filing.shm
+// Writes a few lines to a file, then
+// reads them back and counts them.
+// create() writes from empty, open()
+// reads; a character travels as an
+// int, and -1 is the end of the file.
+// The C6747 has no files: there every
+// file call is left out, as if it had
+// answered -1.
+
+uses create, open, read, write, close, strlen, remove
+
+int NEWLINE :: 10
+
+fun <> = writeLine(file: int, text[]: char) {
+  for i < strlen(text) {
+    write(file, int(text[i]))
+  }
+  write(file, NEWLINE)
+}
+
+fun <> = main() {
+  char name[32] : "filing-example.txt"
+
+  int out : create(name)
+  writeLine(out, "first line")
+  writeLine(out, "second\tline")
+  writeLine(out, "third line")
+  close(out)
+
+  int in : open(name)
+  int characters : 0
+  int lines : 0
+  int c : read(in)
+  while c >= 0 {
+    characters +: 1
+    if c = NEWLINE {
+      lines +: 1
+    }
+    c : read(in)
+  }
+  close(in)
+
+  ? "lines" lines "characters" characters
+  ? "a file that is not there:" open("no-such-file.txt")
+  remove(name)
+}

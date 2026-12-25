@@ -1,0 +1,3 @@
+tests/cases/err_redeclared.shm:3:7: error: Variable 'a' already defined
+      int a
+          ^

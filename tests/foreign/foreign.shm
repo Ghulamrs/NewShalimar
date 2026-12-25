@@ -1,0 +1,8 @@
+// Functions written in C, compiled apart and linked with --with.
+uses <real> = mean(v[n]: real)
+uses <int> = add3(a: int, b: int, c: int)
+
+fun <> = main() {
+  real v[4] : {1.0, 2.0, 3.0, 6.0}
+  ? mean(v) add3(1, 2, 3)
+}

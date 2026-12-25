@@ -1,0 +1,2 @@
+before 
+Error: line 5: lrint: -3000000000 is past int's range

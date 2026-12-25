@@ -1,0 +1,6 @@
+tests/cases/err_constant_compound.shm:2:3: error: 'pi' is a constant - declare it first if you want your own
+      pi +: 1
+      ^
+tests/cases/err_constant_compound.shm:3:3: error: 'e' is a constant - declare it first if you want your own
+      e -: 1
+      ^

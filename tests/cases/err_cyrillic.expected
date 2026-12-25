@@ -1,0 +1,3 @@
+tests/cases/err_cyrillic.shm:2:3: error: Unexpected character 'х' (U+0445)
+      хn : 1
+      ^

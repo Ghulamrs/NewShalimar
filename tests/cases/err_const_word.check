@@ -1,0 +1,3 @@
+tests/cases/err_const_word.shm:1:1: error: A constant is written with '::' - like int N :: 5
+    const int MAX : 3
+    ^

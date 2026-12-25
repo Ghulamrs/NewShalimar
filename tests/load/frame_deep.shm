@@ -1,0 +1,1213 @@
+// A frame of several pages, ten calls deep: Windows adds the stack a page at a
+// time, so every page of every frame has to be touched in turn.
+fun <int> = deep(n: int) {
+  if n = 0 {
+    return 0
+  }
+  int v0 : n + 0
+  int v1 : n + 1
+  int v2 : n + 2
+  int v3 : n + 3
+  int v4 : n + 4
+  int v5 : n + 5
+  int v6 : n + 6
+  int v7 : n + 7
+  int v8 : n + 8
+  int v9 : n + 9
+  int v10 : n + 10
+  int v11 : n + 11
+  int v12 : n + 12
+  int v13 : n + 13
+  int v14 : n + 14
+  int v15 : n + 15
+  int v16 : n + 16
+  int v17 : n + 17
+  int v18 : n + 18
+  int v19 : n + 19
+  int v20 : n + 20
+  int v21 : n + 21
+  int v22 : n + 22
+  int v23 : n + 23
+  int v24 : n + 24
+  int v25 : n + 25
+  int v26 : n + 26
+  int v27 : n + 27
+  int v28 : n + 28
+  int v29 : n + 29
+  int v30 : n + 30
+  int v31 : n + 31
+  int v32 : n + 32
+  int v33 : n + 33
+  int v34 : n + 34
+  int v35 : n + 35
+  int v36 : n + 36
+  int v37 : n + 37
+  int v38 : n + 38
+  int v39 : n + 39
+  int v40 : n + 40
+  int v41 : n + 41
+  int v42 : n + 42
+  int v43 : n + 43
+  int v44 : n + 44
+  int v45 : n + 45
+  int v46 : n + 46
+  int v47 : n + 47
+  int v48 : n + 48
+  int v49 : n + 49
+  int v50 : n + 50
+  int v51 : n + 51
+  int v52 : n + 52
+  int v53 : n + 53
+  int v54 : n + 54
+  int v55 : n + 55
+  int v56 : n + 56
+  int v57 : n + 57
+  int v58 : n + 58
+  int v59 : n + 59
+  int v60 : n + 60
+  int v61 : n + 61
+  int v62 : n + 62
+  int v63 : n + 63
+  int v64 : n + 64
+  int v65 : n + 65
+  int v66 : n + 66
+  int v67 : n + 67
+  int v68 : n + 68
+  int v69 : n + 69
+  int v70 : n + 70
+  int v71 : n + 71
+  int v72 : n + 72
+  int v73 : n + 73
+  int v74 : n + 74
+  int v75 : n + 75
+  int v76 : n + 76
+  int v77 : n + 77
+  int v78 : n + 78
+  int v79 : n + 79
+  int v80 : n + 80
+  int v81 : n + 81
+  int v82 : n + 82
+  int v83 : n + 83
+  int v84 : n + 84
+  int v85 : n + 85
+  int v86 : n + 86
+  int v87 : n + 87
+  int v88 : n + 88
+  int v89 : n + 89
+  int v90 : n + 90
+  int v91 : n + 91
+  int v92 : n + 92
+  int v93 : n + 93
+  int v94 : n + 94
+  int v95 : n + 95
+  int v96 : n + 96
+  int v97 : n + 97
+  int v98 : n + 98
+  int v99 : n + 99
+  int v100 : n + 100
+  int v101 : n + 101
+  int v102 : n + 102
+  int v103 : n + 103
+  int v104 : n + 104
+  int v105 : n + 105
+  int v106 : n + 106
+  int v107 : n + 107
+  int v108 : n + 108
+  int v109 : n + 109
+  int v110 : n + 110
+  int v111 : n + 111
+  int v112 : n + 112
+  int v113 : n + 113
+  int v114 : n + 114
+  int v115 : n + 115
+  int v116 : n + 116
+  int v117 : n + 117
+  int v118 : n + 118
+  int v119 : n + 119
+  int v120 : n + 120
+  int v121 : n + 121
+  int v122 : n + 122
+  int v123 : n + 123
+  int v124 : n + 124
+  int v125 : n + 125
+  int v126 : n + 126
+  int v127 : n + 127
+  int v128 : n + 128
+  int v129 : n + 129
+  int v130 : n + 130
+  int v131 : n + 131
+  int v132 : n + 132
+  int v133 : n + 133
+  int v134 : n + 134
+  int v135 : n + 135
+  int v136 : n + 136
+  int v137 : n + 137
+  int v138 : n + 138
+  int v139 : n + 139
+  int v140 : n + 140
+  int v141 : n + 141
+  int v142 : n + 142
+  int v143 : n + 143
+  int v144 : n + 144
+  int v145 : n + 145
+  int v146 : n + 146
+  int v147 : n + 147
+  int v148 : n + 148
+  int v149 : n + 149
+  int v150 : n + 150
+  int v151 : n + 151
+  int v152 : n + 152
+  int v153 : n + 153
+  int v154 : n + 154
+  int v155 : n + 155
+  int v156 : n + 156
+  int v157 : n + 157
+  int v158 : n + 158
+  int v159 : n + 159
+  int v160 : n + 160
+  int v161 : n + 161
+  int v162 : n + 162
+  int v163 : n + 163
+  int v164 : n + 164
+  int v165 : n + 165
+  int v166 : n + 166
+  int v167 : n + 167
+  int v168 : n + 168
+  int v169 : n + 169
+  int v170 : n + 170
+  int v171 : n + 171
+  int v172 : n + 172
+  int v173 : n + 173
+  int v174 : n + 174
+  int v175 : n + 175
+  int v176 : n + 176
+  int v177 : n + 177
+  int v178 : n + 178
+  int v179 : n + 179
+  int v180 : n + 180
+  int v181 : n + 181
+  int v182 : n + 182
+  int v183 : n + 183
+  int v184 : n + 184
+  int v185 : n + 185
+  int v186 : n + 186
+  int v187 : n + 187
+  int v188 : n + 188
+  int v189 : n + 189
+  int v190 : n + 190
+  int v191 : n + 191
+  int v192 : n + 192
+  int v193 : n + 193
+  int v194 : n + 194
+  int v195 : n + 195
+  int v196 : n + 196
+  int v197 : n + 197
+  int v198 : n + 198
+  int v199 : n + 199
+  int v200 : n + 200
+  int v201 : n + 201
+  int v202 : n + 202
+  int v203 : n + 203
+  int v204 : n + 204
+  int v205 : n + 205
+  int v206 : n + 206
+  int v207 : n + 207
+  int v208 : n + 208
+  int v209 : n + 209
+  int v210 : n + 210
+  int v211 : n + 211
+  int v212 : n + 212
+  int v213 : n + 213
+  int v214 : n + 214
+  int v215 : n + 215
+  int v216 : n + 216
+  int v217 : n + 217
+  int v218 : n + 218
+  int v219 : n + 219
+  int v220 : n + 220
+  int v221 : n + 221
+  int v222 : n + 222
+  int v223 : n + 223
+  int v224 : n + 224
+  int v225 : n + 225
+  int v226 : n + 226
+  int v227 : n + 227
+  int v228 : n + 228
+  int v229 : n + 229
+  int v230 : n + 230
+  int v231 : n + 231
+  int v232 : n + 232
+  int v233 : n + 233
+  int v234 : n + 234
+  int v235 : n + 235
+  int v236 : n + 236
+  int v237 : n + 237
+  int v238 : n + 238
+  int v239 : n + 239
+  int v240 : n + 240
+  int v241 : n + 241
+  int v242 : n + 242
+  int v243 : n + 243
+  int v244 : n + 244
+  int v245 : n + 245
+  int v246 : n + 246
+  int v247 : n + 247
+  int v248 : n + 248
+  int v249 : n + 249
+  int v250 : n + 250
+  int v251 : n + 251
+  int v252 : n + 252
+  int v253 : n + 253
+  int v254 : n + 254
+  int v255 : n + 255
+  int v256 : n + 256
+  int v257 : n + 257
+  int v258 : n + 258
+  int v259 : n + 259
+  int v260 : n + 260
+  int v261 : n + 261
+  int v262 : n + 262
+  int v263 : n + 263
+  int v264 : n + 264
+  int v265 : n + 265
+  int v266 : n + 266
+  int v267 : n + 267
+  int v268 : n + 268
+  int v269 : n + 269
+  int v270 : n + 270
+  int v271 : n + 271
+  int v272 : n + 272
+  int v273 : n + 273
+  int v274 : n + 274
+  int v275 : n + 275
+  int v276 : n + 276
+  int v277 : n + 277
+  int v278 : n + 278
+  int v279 : n + 279
+  int v280 : n + 280
+  int v281 : n + 281
+  int v282 : n + 282
+  int v283 : n + 283
+  int v284 : n + 284
+  int v285 : n + 285
+  int v286 : n + 286
+  int v287 : n + 287
+  int v288 : n + 288
+  int v289 : n + 289
+  int v290 : n + 290
+  int v291 : n + 291
+  int v292 : n + 292
+  int v293 : n + 293
+  int v294 : n + 294
+  int v295 : n + 295
+  int v296 : n + 296
+  int v297 : n + 297
+  int v298 : n + 298
+  int v299 : n + 299
+  int v300 : n + 300
+  int v301 : n + 301
+  int v302 : n + 302
+  int v303 : n + 303
+  int v304 : n + 304
+  int v305 : n + 305
+  int v306 : n + 306
+  int v307 : n + 307
+  int v308 : n + 308
+  int v309 : n + 309
+  int v310 : n + 310
+  int v311 : n + 311
+  int v312 : n + 312
+  int v313 : n + 313
+  int v314 : n + 314
+  int v315 : n + 315
+  int v316 : n + 316
+  int v317 : n + 317
+  int v318 : n + 318
+  int v319 : n + 319
+  int v320 : n + 320
+  int v321 : n + 321
+  int v322 : n + 322
+  int v323 : n + 323
+  int v324 : n + 324
+  int v325 : n + 325
+  int v326 : n + 326
+  int v327 : n + 327
+  int v328 : n + 328
+  int v329 : n + 329
+  int v330 : n + 330
+  int v331 : n + 331
+  int v332 : n + 332
+  int v333 : n + 333
+  int v334 : n + 334
+  int v335 : n + 335
+  int v336 : n + 336
+  int v337 : n + 337
+  int v338 : n + 338
+  int v339 : n + 339
+  int v340 : n + 340
+  int v341 : n + 341
+  int v342 : n + 342
+  int v343 : n + 343
+  int v344 : n + 344
+  int v345 : n + 345
+  int v346 : n + 346
+  int v347 : n + 347
+  int v348 : n + 348
+  int v349 : n + 349
+  int v350 : n + 350
+  int v351 : n + 351
+  int v352 : n + 352
+  int v353 : n + 353
+  int v354 : n + 354
+  int v355 : n + 355
+  int v356 : n + 356
+  int v357 : n + 357
+  int v358 : n + 358
+  int v359 : n + 359
+  int v360 : n + 360
+  int v361 : n + 361
+  int v362 : n + 362
+  int v363 : n + 363
+  int v364 : n + 364
+  int v365 : n + 365
+  int v366 : n + 366
+  int v367 : n + 367
+  int v368 : n + 368
+  int v369 : n + 369
+  int v370 : n + 370
+  int v371 : n + 371
+  int v372 : n + 372
+  int v373 : n + 373
+  int v374 : n + 374
+  int v375 : n + 375
+  int v376 : n + 376
+  int v377 : n + 377
+  int v378 : n + 378
+  int v379 : n + 379
+  int v380 : n + 380
+  int v381 : n + 381
+  int v382 : n + 382
+  int v383 : n + 383
+  int v384 : n + 384
+  int v385 : n + 385
+  int v386 : n + 386
+  int v387 : n + 387
+  int v388 : n + 388
+  int v389 : n + 389
+  int v390 : n + 390
+  int v391 : n + 391
+  int v392 : n + 392
+  int v393 : n + 393
+  int v394 : n + 394
+  int v395 : n + 395
+  int v396 : n + 396
+  int v397 : n + 397
+  int v398 : n + 398
+  int v399 : n + 399
+  int v400 : n + 400
+  int v401 : n + 401
+  int v402 : n + 402
+  int v403 : n + 403
+  int v404 : n + 404
+  int v405 : n + 405
+  int v406 : n + 406
+  int v407 : n + 407
+  int v408 : n + 408
+  int v409 : n + 409
+  int v410 : n + 410
+  int v411 : n + 411
+  int v412 : n + 412
+  int v413 : n + 413
+  int v414 : n + 414
+  int v415 : n + 415
+  int v416 : n + 416
+  int v417 : n + 417
+  int v418 : n + 418
+  int v419 : n + 419
+  int v420 : n + 420
+  int v421 : n + 421
+  int v422 : n + 422
+  int v423 : n + 423
+  int v424 : n + 424
+  int v425 : n + 425
+  int v426 : n + 426
+  int v427 : n + 427
+  int v428 : n + 428
+  int v429 : n + 429
+  int v430 : n + 430
+  int v431 : n + 431
+  int v432 : n + 432
+  int v433 : n + 433
+  int v434 : n + 434
+  int v435 : n + 435
+  int v436 : n + 436
+  int v437 : n + 437
+  int v438 : n + 438
+  int v439 : n + 439
+  int v440 : n + 440
+  int v441 : n + 441
+  int v442 : n + 442
+  int v443 : n + 443
+  int v444 : n + 444
+  int v445 : n + 445
+  int v446 : n + 446
+  int v447 : n + 447
+  int v448 : n + 448
+  int v449 : n + 449
+  int v450 : n + 450
+  int v451 : n + 451
+  int v452 : n + 452
+  int v453 : n + 453
+  int v454 : n + 454
+  int v455 : n + 455
+  int v456 : n + 456
+  int v457 : n + 457
+  int v458 : n + 458
+  int v459 : n + 459
+  int v460 : n + 460
+  int v461 : n + 461
+  int v462 : n + 462
+  int v463 : n + 463
+  int v464 : n + 464
+  int v465 : n + 465
+  int v466 : n + 466
+  int v467 : n + 467
+  int v468 : n + 468
+  int v469 : n + 469
+  int v470 : n + 470
+  int v471 : n + 471
+  int v472 : n + 472
+  int v473 : n + 473
+  int v474 : n + 474
+  int v475 : n + 475
+  int v476 : n + 476
+  int v477 : n + 477
+  int v478 : n + 478
+  int v479 : n + 479
+  int v480 : n + 480
+  int v481 : n + 481
+  int v482 : n + 482
+  int v483 : n + 483
+  int v484 : n + 484
+  int v485 : n + 485
+  int v486 : n + 486
+  int v487 : n + 487
+  int v488 : n + 488
+  int v489 : n + 489
+  int v490 : n + 490
+  int v491 : n + 491
+  int v492 : n + 492
+  int v493 : n + 493
+  int v494 : n + 494
+  int v495 : n + 495
+  int v496 : n + 496
+  int v497 : n + 497
+  int v498 : n + 498
+  int v499 : n + 499
+  int v500 : n + 500
+  int v501 : n + 501
+  int v502 : n + 502
+  int v503 : n + 503
+  int v504 : n + 504
+  int v505 : n + 505
+  int v506 : n + 506
+  int v507 : n + 507
+  int v508 : n + 508
+  int v509 : n + 509
+  int v510 : n + 510
+  int v511 : n + 511
+  int v512 : n + 512
+  int v513 : n + 513
+  int v514 : n + 514
+  int v515 : n + 515
+  int v516 : n + 516
+  int v517 : n + 517
+  int v518 : n + 518
+  int v519 : n + 519
+  int v520 : n + 520
+  int v521 : n + 521
+  int v522 : n + 522
+  int v523 : n + 523
+  int v524 : n + 524
+  int v525 : n + 525
+  int v526 : n + 526
+  int v527 : n + 527
+  int v528 : n + 528
+  int v529 : n + 529
+  int v530 : n + 530
+  int v531 : n + 531
+  int v532 : n + 532
+  int v533 : n + 533
+  int v534 : n + 534
+  int v535 : n + 535
+  int v536 : n + 536
+  int v537 : n + 537
+  int v538 : n + 538
+  int v539 : n + 539
+  int v540 : n + 540
+  int v541 : n + 541
+  int v542 : n + 542
+  int v543 : n + 543
+  int v544 : n + 544
+  int v545 : n + 545
+  int v546 : n + 546
+  int v547 : n + 547
+  int v548 : n + 548
+  int v549 : n + 549
+  int v550 : n + 550
+  int v551 : n + 551
+  int v552 : n + 552
+  int v553 : n + 553
+  int v554 : n + 554
+  int v555 : n + 555
+  int v556 : n + 556
+  int v557 : n + 557
+  int v558 : n + 558
+  int v559 : n + 559
+  int v560 : n + 560
+  int v561 : n + 561
+  int v562 : n + 562
+  int v563 : n + 563
+  int v564 : n + 564
+  int v565 : n + 565
+  int v566 : n + 566
+  int v567 : n + 567
+  int v568 : n + 568
+  int v569 : n + 569
+  int v570 : n + 570
+  int v571 : n + 571
+  int v572 : n + 572
+  int v573 : n + 573
+  int v574 : n + 574
+  int v575 : n + 575
+  int v576 : n + 576
+  int v577 : n + 577
+  int v578 : n + 578
+  int v579 : n + 579
+  int v580 : n + 580
+  int v581 : n + 581
+  int v582 : n + 582
+  int v583 : n + 583
+  int v584 : n + 584
+  int v585 : n + 585
+  int v586 : n + 586
+  int v587 : n + 587
+  int v588 : n + 588
+  int v589 : n + 589
+  int v590 : n + 590
+  int v591 : n + 591
+  int v592 : n + 592
+  int v593 : n + 593
+  int v594 : n + 594
+  int v595 : n + 595
+  int v596 : n + 596
+  int v597 : n + 597
+  int v598 : n + 598
+  int v599 : n + 599
+  int t : 0
+  t : t + v0
+  t : t + v1
+  t : t + v2
+  t : t + v3
+  t : t + v4
+  t : t + v5
+  t : t + v6
+  t : t + v7
+  t : t + v8
+  t : t + v9
+  t : t + v10
+  t : t + v11
+  t : t + v12
+  t : t + v13
+  t : t + v14
+  t : t + v15
+  t : t + v16
+  t : t + v17
+  t : t + v18
+  t : t + v19
+  t : t + v20
+  t : t + v21
+  t : t + v22
+  t : t + v23
+  t : t + v24
+  t : t + v25
+  t : t + v26
+  t : t + v27
+  t : t + v28
+  t : t + v29
+  t : t + v30
+  t : t + v31
+  t : t + v32
+  t : t + v33
+  t : t + v34
+  t : t + v35
+  t : t + v36
+  t : t + v37
+  t : t + v38
+  t : t + v39
+  t : t + v40
+  t : t + v41
+  t : t + v42
+  t : t + v43
+  t : t + v44
+  t : t + v45
+  t : t + v46
+  t : t + v47
+  t : t + v48
+  t : t + v49
+  t : t + v50
+  t : t + v51
+  t : t + v52
+  t : t + v53
+  t : t + v54
+  t : t + v55
+  t : t + v56
+  t : t + v57
+  t : t + v58
+  t : t + v59
+  t : t + v60
+  t : t + v61
+  t : t + v62
+  t : t + v63
+  t : t + v64
+  t : t + v65
+  t : t + v66
+  t : t + v67
+  t : t + v68
+  t : t + v69
+  t : t + v70
+  t : t + v71
+  t : t + v72
+  t : t + v73
+  t : t + v74
+  t : t + v75
+  t : t + v76
+  t : t + v77
+  t : t + v78
+  t : t + v79
+  t : t + v80
+  t : t + v81
+  t : t + v82
+  t : t + v83
+  t : t + v84
+  t : t + v85
+  t : t + v86
+  t : t + v87
+  t : t + v88
+  t : t + v89
+  t : t + v90
+  t : t + v91
+  t : t + v92
+  t : t + v93
+  t : t + v94
+  t : t + v95
+  t : t + v96
+  t : t + v97
+  t : t + v98
+  t : t + v99
+  t : t + v100
+  t : t + v101
+  t : t + v102
+  t : t + v103
+  t : t + v104
+  t : t + v105
+  t : t + v106
+  t : t + v107
+  t : t + v108
+  t : t + v109
+  t : t + v110
+  t : t + v111
+  t : t + v112
+  t : t + v113
+  t : t + v114
+  t : t + v115
+  t : t + v116
+  t : t + v117
+  t : t + v118
+  t : t + v119
+  t : t + v120
+  t : t + v121
+  t : t + v122
+  t : t + v123
+  t : t + v124
+  t : t + v125
+  t : t + v126
+  t : t + v127
+  t : t + v128
+  t : t + v129
+  t : t + v130
+  t : t + v131
+  t : t + v132
+  t : t + v133
+  t : t + v134
+  t : t + v135
+  t : t + v136
+  t : t + v137
+  t : t + v138
+  t : t + v139
+  t : t + v140
+  t : t + v141
+  t : t + v142
+  t : t + v143
+  t : t + v144
+  t : t + v145
+  t : t + v146
+  t : t + v147
+  t : t + v148
+  t : t + v149
+  t : t + v150
+  t : t + v151
+  t : t + v152
+  t : t + v153
+  t : t + v154
+  t : t + v155
+  t : t + v156
+  t : t + v157
+  t : t + v158
+  t : t + v159
+  t : t + v160
+  t : t + v161
+  t : t + v162
+  t : t + v163
+  t : t + v164
+  t : t + v165
+  t : t + v166
+  t : t + v167
+  t : t + v168
+  t : t + v169
+  t : t + v170
+  t : t + v171
+  t : t + v172
+  t : t + v173
+  t : t + v174
+  t : t + v175
+  t : t + v176
+  t : t + v177
+  t : t + v178
+  t : t + v179
+  t : t + v180
+  t : t + v181
+  t : t + v182
+  t : t + v183
+  t : t + v184
+  t : t + v185
+  t : t + v186
+  t : t + v187
+  t : t + v188
+  t : t + v189
+  t : t + v190
+  t : t + v191
+  t : t + v192
+  t : t + v193
+  t : t + v194
+  t : t + v195
+  t : t + v196
+  t : t + v197
+  t : t + v198
+  t : t + v199
+  t : t + v200
+  t : t + v201
+  t : t + v202
+  t : t + v203
+  t : t + v204
+  t : t + v205
+  t : t + v206
+  t : t + v207
+  t : t + v208
+  t : t + v209
+  t : t + v210
+  t : t + v211
+  t : t + v212
+  t : t + v213
+  t : t + v214
+  t : t + v215
+  t : t + v216
+  t : t + v217
+  t : t + v218
+  t : t + v219
+  t : t + v220
+  t : t + v221
+  t : t + v222
+  t : t + v223
+  t : t + v224
+  t : t + v225
+  t : t + v226
+  t : t + v227
+  t : t + v228
+  t : t + v229
+  t : t + v230
+  t : t + v231
+  t : t + v232
+  t : t + v233
+  t : t + v234
+  t : t + v235
+  t : t + v236
+  t : t + v237
+  t : t + v238
+  t : t + v239
+  t : t + v240
+  t : t + v241
+  t : t + v242
+  t : t + v243
+  t : t + v244
+  t : t + v245
+  t : t + v246
+  t : t + v247
+  t : t + v248
+  t : t + v249
+  t : t + v250
+  t : t + v251
+  t : t + v252
+  t : t + v253
+  t : t + v254
+  t : t + v255
+  t : t + v256
+  t : t + v257
+  t : t + v258
+  t : t + v259
+  t : t + v260
+  t : t + v261
+  t : t + v262
+  t : t + v263
+  t : t + v264
+  t : t + v265
+  t : t + v266
+  t : t + v267
+  t : t + v268
+  t : t + v269
+  t : t + v270
+  t : t + v271
+  t : t + v272
+  t : t + v273
+  t : t + v274
+  t : t + v275
+  t : t + v276
+  t : t + v277
+  t : t + v278
+  t : t + v279
+  t : t + v280
+  t : t + v281
+  t : t + v282
+  t : t + v283
+  t : t + v284
+  t : t + v285
+  t : t + v286
+  t : t + v287
+  t : t + v288
+  t : t + v289
+  t : t + v290
+  t : t + v291
+  t : t + v292
+  t : t + v293
+  t : t + v294
+  t : t + v295
+  t : t + v296
+  t : t + v297
+  t : t + v298
+  t : t + v299
+  t : t + v300
+  t : t + v301
+  t : t + v302
+  t : t + v303
+  t : t + v304
+  t : t + v305
+  t : t + v306
+  t : t + v307
+  t : t + v308
+  t : t + v309
+  t : t + v310
+  t : t + v311
+  t : t + v312
+  t : t + v313
+  t : t + v314
+  t : t + v315
+  t : t + v316
+  t : t + v317
+  t : t + v318
+  t : t + v319
+  t : t + v320
+  t : t + v321
+  t : t + v322
+  t : t + v323
+  t : t + v324
+  t : t + v325
+  t : t + v326
+  t : t + v327
+  t : t + v328
+  t : t + v329
+  t : t + v330
+  t : t + v331
+  t : t + v332
+  t : t + v333
+  t : t + v334
+  t : t + v335
+  t : t + v336
+  t : t + v337
+  t : t + v338
+  t : t + v339
+  t : t + v340
+  t : t + v341
+  t : t + v342
+  t : t + v343
+  t : t + v344
+  t : t + v345
+  t : t + v346
+  t : t + v347
+  t : t + v348
+  t : t + v349
+  t : t + v350
+  t : t + v351
+  t : t + v352
+  t : t + v353
+  t : t + v354
+  t : t + v355
+  t : t + v356
+  t : t + v357
+  t : t + v358
+  t : t + v359
+  t : t + v360
+  t : t + v361
+  t : t + v362
+  t : t + v363
+  t : t + v364
+  t : t + v365
+  t : t + v366
+  t : t + v367
+  t : t + v368
+  t : t + v369
+  t : t + v370
+  t : t + v371
+  t : t + v372
+  t : t + v373
+  t : t + v374
+  t : t + v375
+  t : t + v376
+  t : t + v377
+  t : t + v378
+  t : t + v379
+  t : t + v380
+  t : t + v381
+  t : t + v382
+  t : t + v383
+  t : t + v384
+  t : t + v385
+  t : t + v386
+  t : t + v387
+  t : t + v388
+  t : t + v389
+  t : t + v390
+  t : t + v391
+  t : t + v392
+  t : t + v393
+  t : t + v394
+  t : t + v395
+  t : t + v396
+  t : t + v397
+  t : t + v398
+  t : t + v399
+  t : t + v400
+  t : t + v401
+  t : t + v402
+  t : t + v403
+  t : t + v404
+  t : t + v405
+  t : t + v406
+  t : t + v407
+  t : t + v408
+  t : t + v409
+  t : t + v410
+  t : t + v411
+  t : t + v412
+  t : t + v413
+  t : t + v414
+  t : t + v415
+  t : t + v416
+  t : t + v417
+  t : t + v418
+  t : t + v419
+  t : t + v420
+  t : t + v421
+  t : t + v422
+  t : t + v423
+  t : t + v424
+  t : t + v425
+  t : t + v426
+  t : t + v427
+  t : t + v428
+  t : t + v429
+  t : t + v430
+  t : t + v431
+  t : t + v432
+  t : t + v433
+  t : t + v434
+  t : t + v435
+  t : t + v436
+  t : t + v437
+  t : t + v438
+  t : t + v439
+  t : t + v440
+  t : t + v441
+  t : t + v442
+  t : t + v443
+  t : t + v444
+  t : t + v445
+  t : t + v446
+  t : t + v447
+  t : t + v448
+  t : t + v449
+  t : t + v450
+  t : t + v451
+  t : t + v452
+  t : t + v453
+  t : t + v454
+  t : t + v455
+  t : t + v456
+  t : t + v457
+  t : t + v458
+  t : t + v459
+  t : t + v460
+  t : t + v461
+  t : t + v462
+  t : t + v463
+  t : t + v464
+  t : t + v465
+  t : t + v466
+  t : t + v467
+  t : t + v468
+  t : t + v469
+  t : t + v470
+  t : t + v471
+  t : t + v472
+  t : t + v473
+  t : t + v474
+  t : t + v475
+  t : t + v476
+  t : t + v477
+  t : t + v478
+  t : t + v479
+  t : t + v480
+  t : t + v481
+  t : t + v482
+  t : t + v483
+  t : t + v484
+  t : t + v485
+  t : t + v486
+  t : t + v487
+  t : t + v488
+  t : t + v489
+  t : t + v490
+  t : t + v491
+  t : t + v492
+  t : t + v493
+  t : t + v494
+  t : t + v495
+  t : t + v496
+  t : t + v497
+  t : t + v498
+  t : t + v499
+  t : t + v500
+  t : t + v501
+  t : t + v502
+  t : t + v503
+  t : t + v504
+  t : t + v505
+  t : t + v506
+  t : t + v507
+  t : t + v508
+  t : t + v509
+  t : t + v510
+  t : t + v511
+  t : t + v512
+  t : t + v513
+  t : t + v514
+  t : t + v515
+  t : t + v516
+  t : t + v517
+  t : t + v518
+  t : t + v519
+  t : t + v520
+  t : t + v521
+  t : t + v522
+  t : t + v523
+  t : t + v524
+  t : t + v525
+  t : t + v526
+  t : t + v527
+  t : t + v528
+  t : t + v529
+  t : t + v530
+  t : t + v531
+  t : t + v532
+  t : t + v533
+  t : t + v534
+  t : t + v535
+  t : t + v536
+  t : t + v537
+  t : t + v538
+  t : t + v539
+  t : t + v540
+  t : t + v541
+  t : t + v542
+  t : t + v543
+  t : t + v544
+  t : t + v545
+  t : t + v546
+  t : t + v547
+  t : t + v548
+  t : t + v549
+  t : t + v550
+  t : t + v551
+  t : t + v552
+  t : t + v553
+  t : t + v554
+  t : t + v555
+  t : t + v556
+  t : t + v557
+  t : t + v558
+  t : t + v559
+  t : t + v560
+  t : t + v561
+  t : t + v562
+  t : t + v563
+  t : t + v564
+  t : t + v565
+  t : t + v566
+  t : t + v567
+  t : t + v568
+  t : t + v569
+  t : t + v570
+  t : t + v571
+  t : t + v572
+  t : t + v573
+  t : t + v574
+  t : t + v575
+  t : t + v576
+  t : t + v577
+  t : t + v578
+  t : t + v579
+  t : t + v580
+  t : t + v581
+  t : t + v582
+  t : t + v583
+  t : t + v584
+  t : t + v585
+  t : t + v586
+  t : t + v587
+  t : t + v588
+  t : t + v589
+  t : t + v590
+  t : t + v591
+  t : t + v592
+  t : t + v593
+  t : t + v594
+  t : t + v595
+  t : t + v596
+  t : t + v597
+  t : t + v598
+  t : t + v599
+  return t - v0 * 600 - 179700 + v0 + deep(n - 1)
+}
+
+fun <> = main() {
+  ? deep(10)
+}

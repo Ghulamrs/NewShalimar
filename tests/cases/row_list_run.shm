@@ -1,0 +1,12 @@
+// Rows given as arrays to one list are as long as each other.
+fun <> = pair(a[]: int, b[]: int) {
+  j : {a, b}
+  ? j
+}
+fun <> = main() {
+  int x[2] : {1, 2}
+  int y[2] : {3, 4}
+  int z[3]
+  pair(x, y)
+  pair(x, z)
+}

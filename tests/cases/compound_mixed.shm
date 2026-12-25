@@ -1,0 +1,36 @@
+// n +: x is n : n + x, and -: likewise: the sum is made in real when either
+// side is real, and narrowed only then. Elements go the same way.
+fun <> = main() {
+  int n : -1
+  n +: 0.5
+  int m : -1
+  m : m + 0.5
+  ? n m
+
+  int p : 1
+  p -: 0.5
+  int q : 1
+  q : q - 0.5
+  ? p q
+
+  int v[2] : {-1, 1}
+  v[0] +: 0.5
+  v[1] -: 0.5
+  ? v
+
+  real r : 1.5
+  r +: 2
+  r -: 1
+  ? r
+
+  int k : 7
+  k +: 2.9
+  k -: 3
+  ? k
+
+  int big : 2147483647
+  big -: 0.5
+  ? big
+  big +: 2.0
+  ? "not reached"
+}

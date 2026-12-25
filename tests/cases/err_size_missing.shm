@@ -1,0 +1,5 @@
+fun <> = main() {
+  char page[][]
+  int v[] : {1, 2}
+  char name[] : "x"
+}

@@ -1,0 +1,3 @@
+tests/cases/err_equals_assigns.shm:3:5: error: Unexpected '=' use ':'
+      y = 5
+        ^

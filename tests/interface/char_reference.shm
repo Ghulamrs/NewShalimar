@@ -1,0 +1,22 @@
+// with: c.c p.cpp
+// A char given twice by reference is one char: what is written to the first is not lost to the second.
+uses <> = put_x(&a: char, &b: char)
+uses <> = put_second(s[n]: char, &c: char)
+uses <> = n::put_y(&a: char, &b: char)
+
+fun <> = through(&c: char) {
+  put_x(c, c)
+}
+fun <> = main() {
+  char k : 'a'
+  put_x(k, k)
+  char j : 'b'
+  put_y(j, j)
+  ? k j int(k)
+  char t[6] : "abcde"
+  put_second(t, t[1])
+  put_x(t[0], t[0])
+  put_y(t[4], t[4])
+  through(t[2])
+  ? t
+}

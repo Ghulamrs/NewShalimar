@@ -1,0 +1,11 @@
+// with: multiply.cpp
+// C++, a matrix: a pointer to each row, with the counts of rows and columns.
+uses <> = ::multiply(m[r][c]: real, x[n]: real, y[k]: real)
+
+fun <> = main() {
+  real m[2][3] : {{1., 2., 3.}, {4., 5., 6.}}
+  real x[3] : {1., 0., 2.}
+  real y[2]
+  multiply(m, x, y)
+  ? prec(1) y
+}

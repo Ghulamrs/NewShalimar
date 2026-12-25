@@ -1,0 +1,6 @@
+tests/cases/filing_absent.shm:8:14: warning: 'create' and every other file call is left out: the C6747 has no files
+      int file : create("tests/out/absent.txt")
+                 ^
+arguments worked out 0 
+read -1 -1 
+gone -1 

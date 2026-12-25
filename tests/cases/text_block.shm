@@ -1,0 +1,41 @@
+char banner[][] : """
+  global
+  text
+  """
+
+fun <> = show(page[][]: char) {
+  for i < page.row {
+    ? "[" + page[i] + "]"
+  }
+}
+
+fun <> = main() {
+  char paragraph[][] : """
+    Pakistan is a great nation.
+    They are tolerant, hospitable,
+    and peace loving people.
+"""
+  show(paragraph)
+  ? paragraph.row "by" paragraph.col
+
+  char quoted[][] : """
+    a "quoted" word,\ta tab \\ and
+
+      a line further in, // not a comment
+  """
+  show(quoted)
+
+  char wide[4][12] : """
+    one
+    two
+    """
+  show(wide)
+  wide : """
+    a line too long for it
+    """
+  show(wide)
+
+  char days[][] : {"Monday", "Tuesday"}
+  ? days.row days.col days[1]
+  show(banner)
+}

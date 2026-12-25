@@ -1,0 +1,7 @@
+// with: balance.c
+// C, single values: an int and reals go over, a real comes back.
+uses <real> = balance(amount: real, rate: real, years: int)
+
+fun <> = main() {
+  ? prec(2) balance(1000.0, 5.0, 1) balance(1000.0, 5.0, 10)
+}

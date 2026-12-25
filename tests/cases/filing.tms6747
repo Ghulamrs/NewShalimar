@@ -1,0 +1,6 @@
+tests/cases/filing.shm:5:13: warning: 'create' and every other file call is left out: the C6747 has no files
+      int out : create(name)
+                ^
+-1 
+0 1 
+-1 -1 -1 

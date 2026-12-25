@@ -1,0 +1,4 @@
+int MAX :: 3
+fun <> = main() {
+  MAX +: 1
+}

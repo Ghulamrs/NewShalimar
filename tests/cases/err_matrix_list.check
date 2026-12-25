@@ -1,0 +1,33 @@
+tests/cases/err_matrix_list.shm:3:1: error: The rows of a list must be equally long: one has 2, another 1
+      p : {{1, 2}, {3}}
+    ^
+tests/cases/err_matrix_list.shm:6:1: error: The rows of a list must be equally long: one has 3, another 1
+      j : {{1., 2., 3.}, {4.}}
+    ^
+tests/cases/err_matrix_list.shm:9:1: error: The rows of a list must be equally long: one has 2, another 3
+           {5, 6, 7}}
+    ^
+tests/cases/err_matrix_list.shm:10:1: error: The rows of a list must be equally long: one has 3, another 1
+      int m[2][3] : {{1, 2, 3}, {4}}
+    ^
+tests/cases/err_matrix_list.shm:11:1: error: A list of 2 x 2 does not fill an array of 2 x 3: write every entry, or its comma
+      int n[2][3] : {{1, 2}, {3, 4}}
+    ^
+tests/cases/err_matrix_list.shm:13:1: error: A list of 2 x 2 does not fill an array of 3 x 3: write every entry, or its comma
+      o : {{9, 9}, {9, 9}}
+    ^
+tests/cases/err_matrix_list.shm:15:1: error: The rows of a list must be equally long: one has 3, another 1
+      q[0] : {{1., 2., 3.}, {4.}}
+    ^
+tests/cases/err_matrix_list.shm:16:1: error: A list of 2 x 3 does not fill an array of 2 x 2: write every entry, or its comma
+      q[0] : {{1., 2., 3.}, {4., 5., 6.}}
+    ^
+tests/cases/err_matrix_list.shm:17:1: error: The rows of a list must be equally long: one has 2, another 1
+      c : {{{1, 2, 3}, {4, 5, 6}}, {{7, 8, 9}}}
+    ^
+tests/cases/err_matrix_list.shm:19:1: error: A list of 2 x 3 does not fill an array of 2 x 2: write every entry, or its comma
+      c2 : {{1, 2, 3}, {4, 5, 6}}
+    ^
+tests/cases/err_matrix_list.shm:20:1: error: The rows of a list must be equally long: one has 2, another 1
+      l : {{'a', 'b'}, {'c'}}
+    ^

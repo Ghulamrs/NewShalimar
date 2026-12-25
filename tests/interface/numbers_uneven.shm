@@ -1,0 +1,9 @@
+// refused: An array of 5 cannot replace one of 3
+uses <> = show(m[r][c]: real)
+
+fun <> = main() {
+  real m[2][3]
+  real w[5]
+  m[0] : w
+  show(m)
+}

@@ -1,0 +1,48 @@
+// An array assigned to itself, or to one that shares rows with it, keeps its
+// values: the copy must not clear what it is about to read.
+fun <> = copy(dst[]: int, src[]: int) {
+  dst : src
+}
+
+fun <> = copy2(dst[][]: real, src[][]: real) {
+  dst : src
+}
+
+fun <> = main() {
+  int v[3] : {1, 2, 3}
+  v : v
+  ? v
+  copy(v, v)
+  ? v
+
+  char s[10] : "hello"
+  s : s
+  ? "[" + s + "]"
+
+  real m[2][2] : {{1., 2.}, {3., 4.}}
+  m : m
+  copy2(m, m)
+  ? prec(0) m
+
+  // A row the two share, standing in the same place in both.
+  int a[2][2] : {{1, 2}, {3, 4}}
+  int b[2][2]
+  b[0] : a[0]
+  b[1][1] : 9
+  a : b
+  ? a
+  ? b
+
+  // A row the two share, standing in different places: a[0] is d[1].
+  int c[2][2]
+  int d[2][2] : {{1, 2}, {3, 4}}
+  c[0] : d[1]
+  c : d
+  ? c
+  ? d
+
+  // A shorter source still leaves zeros beyond it.
+  int long[4] : {7, 7, 7, 7}
+  long : v
+  ? long
+}

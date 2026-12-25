@@ -1,0 +1,6 @@
+uses labs
+
+fun <> = main() {
+  int low : -2147483647 - 1
+  ? labs(low)
+}

@@ -1,0 +1,36 @@
+// with: c.c p.cpp
+// Numbers, texts and tables, by value and by reference, to C and to C++.
+uses <int> = sum(v[n]: int)
+uses <int> = sum_room(v[n]: int)
+uses <> = fill_rows(t[n][m]: char)
+uses <int> = code(c: char)
+uses <int> = next(a: int)
+uses <int> = weighted(v[n]: int, times: int, n: int)
+uses <real> = corner(m[r][c]: real, c: int, r: int)
+uses <> = add_all(&a: int, &b: real, &c: int, &d: real, &e2: int, &f: real, by: int, x: real)
+uses <real> = n::total(m[][]: real)
+uses <int> = n::which(a: int)
+uses <> = n::exchange(&a: real, &b: real)
+uses <int> = n::which_by(&a: char)
+uses <int> = n::with_default(a: int)
+
+fun <> = main() {
+  int v[4] : {1, 2, 3, 4}
+  ? sum(v) sum_room(v) code(char(200)) next(int(2.7))
+  char t[2][4]
+  fill_rows(t)
+  ? t
+  real m[2][2] : {{1., 2.}, {3., 4.}}
+  real x : 1.5
+  real y : 2.5
+  exchange(x, y)
+  char k : 'a'
+  ? total(m) which(1) x y which_by(k) k with_default(2)
+  real wide[2][3] : {{1., 2., 3.}, {4., 5., 6.}}
+  int a[3]
+  real b[3]
+  add_all(a[0], b[0], a[1], b[1], a[2], b[2], 3, 0.5)
+  ? a
+  ? b
+  ? weighted(v, 10) corner(wide)
+}

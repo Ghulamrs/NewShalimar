@@ -1,0 +1,16 @@
+// Where only the running program knows a matrix's size, a list of another size stops it.
+fun <> = fill(p[][]: int) {
+  p : {{1, 2}, {, 4}}
+  ? p
+}
+fun <> = main() {
+  int two : 2
+  int a[two][two] : {{, 7}, {8, }}
+  ? a
+  fill(a)
+  int d[2][two][2]
+  d[1] : {{1, 2}, {3, 4}}
+  ? d[1]
+  int b[3][2]
+  fill(b)
+}

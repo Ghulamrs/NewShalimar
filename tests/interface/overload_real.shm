@@ -1,0 +1,7 @@
+// with: c.c p.cpp
+// Of overloads, the one that takes exactly the declared type is called.
+uses <int> = n::which(a: real)
+
+fun <> = main() {
+  ? which(1.0) which(1)
+}

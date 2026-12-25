@@ -1,0 +1,3 @@
+tests/cases/err_const_word_local.shm:2:3: error: A constant is written with '::' - like int N :: 5
+      const real RATE : 0.5
+      ^

@@ -1,0 +1,42 @@
+// stats.shm - 2026-12-25 - G. R. Akhtar
+// with: stats.c
+// Shalimar calling C90.
+
+uses <real> = mean(v[n]: real)
+uses <> = range(v[n]: real, &low: real, &high: real)
+uses <> = scale(v[n]: real, by: real)
+uses <> = transpose(a[r][c]: real, b[p][q]: real)
+uses <int> = count_letter(s[]: char, letter: char)
+uses <int> = label(out[room]: char, name[]: char, n: int)
+uses <char> = next_letter(&c: char)
+uses <int> = strcmp(a[]: char, b[]: char)
+
+fun <> = main() {
+  real v[5] : {4.0, 9.5, 1.5, 7.0, 3.0}
+  ? "mean" mean(v)
+
+  real low
+  real high
+  range(v, low, high)
+  ? "range" low high
+
+  scale(v, 2.0)
+  ? prec(1) v
+
+  real a[2][3] : {{1., 2., 3.}, {4., 5., 6.}}
+  real b[3][2]
+  transpose(a, b)
+  ? prec(0) b
+
+  ? "letters" count_letter("shalimar", 'a')
+  char tag[12]
+  int n : label(tag, "motor", 7)
+  ? tag n
+
+  char grade : 'A'
+  ? next_letter(grade) grade
+
+  char full[3] : "ab"
+  full[2] : 'c'
+  ? "full" strcmp(full, "abc")
+}

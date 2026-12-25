@@ -1,0 +1,21 @@
+// Each else if is tested on its own line, and a for's bounds on the for's.
+fun <int> = one() {
+  int n : 1
+  return n
+}
+
+fun <> = main() {
+  int zero : 0
+  for i : one() to 1 / one() {
+    ? "loop" i
+  }
+  if zero = 1 {
+    ? "no"
+  } else if zero = 2 {
+    ? "no"
+  } else if 1 / zero = 3 {
+    ? "no"
+  } else {
+    ? "no"
+  }
+}

@@ -1,0 +1,36 @@
+// shapes.shm - 2026-12-25 - G. R. Akhtar
+// with: shapes.cpp
+// Shalimar calling C++11.
+
+uses <real> = geo::square(side: real)
+uses <real> = geo::area(w: real, h: real)
+uses <real> = geo::median(v[]: real)
+uses <> = geo::normalise(v[n]: real)
+uses <> = geo::divide(a: int, b: int, &q: int, &r: int)
+uses <int> = geo::longest(names[][]: char)
+uses <int> = geo::isPalindrome(s[]: char)
+uses <int> = geo::largestMark(v[n]: int)
+
+fun <> = main() {
+  ? "areas" square(3.0) area(2.0, 4.5)
+
+  real v[4] : {8.0, 1.0, 4.0, 7.0}
+  ? "median" median(v)
+  normalise(v)
+  ? prec(2) v
+
+  int q
+  int r
+  divide(47, 5, q, r)
+  ? "divide" q r
+
+  char names[][] : {"Lahore", "Rawalpindi", "Multan"}
+  ? "longest" names[longest(names)]
+  ? "palindrome" isPalindrome("Never odd or even") isPalindrome("Shalimar")
+
+  int marks[5] : {61, 88, 74, 93, 55}
+  ? "largest" largestMark(marks)
+
+  ? "a side below zero stops the program:"
+  ? square(-1.0)
+}

@@ -1,0 +1,11 @@
+fun <> = main() {
+  char s[16] : "ab"
+  char c : 'c'
+  ? s + c
+  ? c + s
+  ? '<' + s + '>'
+  s +: '!'
+  ? s
+  char t[4] : 'x'
+  ? t t.row
+}

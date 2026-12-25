@@ -1,0 +1,9 @@
+// with: shapes.cpp
+// A C++ function outside every namespace is written with '::'.
+uses <int> = ::plain(a: int)
+
+fun <> = main() {
+  int from : 1
+  int as : 2
+  ? plain(from) plain(as)
+}

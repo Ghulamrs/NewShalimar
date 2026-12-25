@@ -1,0 +1,18 @@
+tests/cases/err_literal_nested.shm:3:1: error: Cannot use int[] where int is required
+      int q[2] : {{1, 2}, 5}
+    ^
+tests/cases/err_literal_nested.shm:4:1: error: Cannot use int[] where int is required
+      v : {1, {2}}
+    ^
+tests/cases/err_literal_nested.shm:7:1: error: Cannot use int[] where int is required
+           {4, 5}}
+    ^
+tests/cases/err_literal_nested.shm:8:1: error: Cannot use real[] where real is required
+      real m[2][2] : {{1., {2.}}, {3., 4.}}
+    ^
+tests/cases/err_literal_nested.shm:9:1: error: Cannot use int[] where int is required
+      u : {{1, 2}, {3, {4}}}
+    ^
+tests/cases/err_literal_nested.shm:10:1: error: Cannot use int[] where int is required
+      int z[2] : {{, }, 1}
+    ^

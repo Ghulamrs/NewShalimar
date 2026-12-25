@@ -1,0 +1,10 @@
+// +: and -: on a char are arithmetic on a char, which there is none of.
+fun <> = main() {
+  char c : 'a'
+  c +: 1
+  c -: 'b'
+  char s[4] : "abc"
+  s[0] +: 1
+  s +: 'd'
+  ? c s
+}

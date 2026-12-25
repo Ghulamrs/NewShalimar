@@ -1,0 +1,7 @@
+// A file brings in another, which brings in a third; a file asked for twice comes once.
+include "include/shapes.shm"
+include "include/units.shm"
+
+fun <> = main() {
+  ? area(3.0, 4.0) SCALE
+}

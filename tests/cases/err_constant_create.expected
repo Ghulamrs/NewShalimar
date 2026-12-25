@@ -1,0 +1,3 @@
+tests/cases/err_constant_create.shm:11:3: error: 'pi' is a constant - declare it first if you want your own
+      pi : 3.0
+      ^

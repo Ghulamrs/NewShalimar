@@ -1,0 +1,18 @@
+tests/cases/err_no_value.shm:6:5: error: 'f' returns no value
+      ? f()
+        ^
+tests/cases/err_no_value.shm:7:11: error: 'f' returns no value
+      int a : f() + 1
+              ^
+tests/cases/err_no_value.shm:8:9: error: 'f' returns no value
+      a : g(f())
+            ^
+tests/cases/err_no_value.shm:9:6: error: 'f' returns no value
+      if f() { }
+         ^
+tests/cases/err_no_value.shm:10:9: error: 'f' returns 0, not 1
+      <b> : f()
+            ^
+tests/cases/err_no_value.shm:11:5: error: 'abort' returns no value
+      ? abort()
+        ^

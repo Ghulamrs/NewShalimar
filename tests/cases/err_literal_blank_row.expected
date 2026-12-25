@@ -1,0 +1,6 @@
+tests/cases/err_literal_blank_row.shm:2:15: error: Undefined variable 'zz'
+      a : {{,,}, {zz, 2, 3}, {yy, 1, 2}}
+                  ^
+tests/cases/err_literal_blank_row.shm:3:3: error: An all-blank literal cannot create 'b'
+      b : {{,,}, {,,}, {,,}}
+      ^

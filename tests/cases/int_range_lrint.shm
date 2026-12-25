@@ -1,0 +1,6 @@
+uses lrint
+
+fun <> = main() {
+  ? "before"
+  ? lrint(-3000000000.0)
+}

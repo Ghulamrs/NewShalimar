@@ -1,0 +1,9 @@
+tests/cases/err_size_missing.shm:2:8: error: 'page': [] needs a size, unless rows of text give it
+      char page[][]
+           ^
+tests/cases/err_size_missing.shm:3:7: error: 'v': [] needs a size, unless rows of text give it
+      int v[] : {1, 2}
+          ^
+tests/cases/err_size_missing.shm:4:8: error: 'name': [] needs a size, unless rows of text give it
+      char name[] : "x"
+           ^

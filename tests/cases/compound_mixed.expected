@@ -1,0 +1,7 @@
+0 0 
+0 0 
+0  0 
+2.5000000 
+6 
+2147483646 
+Error: line 34: Cannot convert 2147483648.0 to int

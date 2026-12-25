@@ -1,0 +1,3 @@
+tests/cases/err_text_block_open.shm:2:19: error: Unclosed text - add """ on a line of its own
+      char page[][] : """
+                      ^

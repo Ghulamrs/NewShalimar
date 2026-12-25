@@ -1,0 +1,3 @@
+tests/cases/err_literal_to_scalar.shm:2:7: error: 'x' is int, which a literal in braces cannot give
+      int x : {1, 2}
+          ^

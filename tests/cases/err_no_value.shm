@@ -1,0 +1,12 @@
+uses abort
+fun <> = f() { }
+fun <int> = g(n: int) { return n }
+fun <> = main() {
+  f()
+  ? f()
+  int a : f() + 1
+  a : g(f())
+  if f() { }
+  <b> : f()
+  ? abort()
+}

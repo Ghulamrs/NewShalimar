@@ -1,0 +1,17 @@
+// Two sibling blocks may each declare 't'. Each is its own variable and is
+// gone when its block ends, so the name is free again afterwards. A block
+// inside one that already has a 't' still may not - err_declare_shadow.
+fun <> = main() {
+  int x : 5
+  if x > 0 {
+    int t : 1
+    ? t
+  }
+  if x > 1 {
+    int t : 2
+    ? t
+  }
+  t : 3
+  ? t
+  return
+}

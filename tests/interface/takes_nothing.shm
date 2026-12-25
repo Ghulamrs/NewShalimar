@@ -1,0 +1,8 @@
+// with: c.c p.cpp
+// Functions that say they take nothing.
+uses <int> = status()
+uses <int> = rand()
+
+fun <> = main() {
+  ? status() (rand() >= 0)
+}

@@ -1,0 +1,21 @@
+// Where only the running program knows the lengths of two rows, it compares them.
+fun <> = put(m[][]: int, row[]: int) {
+  m[1] : row
+  ? m
+}
+fun <> = main() {
+  int three : 3
+  int m[2][3] : {{1, 2, 3}, {4, 5, 6}}
+  int w[three] : {7, , 9}
+  put(m, w)
+  int q[2][three][2]
+  int t[3][2] : {{1, 2}, {3, 4}, {5, 6}}
+  q[1] : t
+  q[0] : {, {8, 9}, }
+  ? q[0]
+  ? q[1]
+  j : {w, , {1, 2, 3}}
+  ? j
+  int s[2] : {1, 2}
+  put(m, s)
+}

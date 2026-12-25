@@ -1,0 +1,6 @@
+fun <> = main() {
+  char page[][] : """
+    fine
+    a bad \q escape
+  """
+}

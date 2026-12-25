@@ -1,0 +1,7 @@
+uses writeall
+fun <int> = writeall(n: int) {
+  return n + 1
+}
+fun <> = main() {
+  ? writeall(4)
+}

@@ -1,0 +1,8 @@
+// refused: missing_header.shm:3: #include <nowhere.h>
+// The message names the declaration's own line.
+uses <int> = nowhere(a: int)
+
+fun <> = main() {
+  ? nowhere(1)
+}
+// refused on Linux: missing_header.shm:3:10: fatal error: nowhere.h

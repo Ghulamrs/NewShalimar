@@ -1,0 +1,6 @@
+tests/cases/err_literal_element.shm:2:8: error: Undefined variable 'zz'
+      v : {zz, 2}
+           ^
+tests/cases/err_literal_element.shm:3:3: error: An all-blank literal cannot create 'w'
+      w : {, }
+      ^

@@ -1,0 +1,3 @@
+tests/cases/err_break_outside.shm:2:3: error: 'break' outside a loop
+      break
+      ^

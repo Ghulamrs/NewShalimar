@@ -1,0 +1,18 @@
+uses open, create, read, write, close, remove, rename
+fun <int> = next(&count: int) {
+  count +: 1
+  return count
+}
+fun <> = main() {
+  int calls : 0
+  int file : create("tests/out/absent.txt")
+  write(file, next(calls))
+  close(file)
+  ? "arguments worked out" calls
+  file : open("tests/out/absent.txt")
+  ? "read" read(file) read(file)
+  close(file)
+  rename("tests/out/absent.txt", "tests/out/absent2.txt")
+  remove("tests/out/absent2.txt")
+  ? "gone" open("tests/out/absent2.txt")
+}

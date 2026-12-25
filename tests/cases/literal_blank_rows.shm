@@ -1,0 +1,28 @@
+// literal_blank_rows.shm
+// A literal takes its type from the first entry written in any row, so rows
+// that are blank throughout may come first.
+fun <int> = sum(m[][]: int) {
+  int total : 0
+  for i < m.row {
+    for j < m[i].row {
+      total +: m[i][j]
+    }
+  }
+  return total
+}
+
+fun <> = main() {
+  K : {{,,}, {,,}, {1., 1., 1.}}
+  ? prec(1) K
+  ? K.row K.col
+
+  K[0][1] : 5.
+  K[1] : {,2.,}
+  ? K
+
+  n : {{,}, {,7}}
+  ? n sum(n)
+
+  c : {{{,}, {,}}, {{,}, {3, 4}}}
+  ? c.row c.col c.dim(2) c[0][0][0] c[1][1][1]
+}

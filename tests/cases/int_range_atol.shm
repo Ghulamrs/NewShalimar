@@ -1,0 +1,6 @@
+uses atol
+
+fun <> = main() {
+  ? "before"
+  ? atol("-99999999999")
+}

@@ -1,0 +1,38 @@
+// weekdays.shm
+// A table of text: each row of a
+// char[][] is a text of its own,
+// to assign, join, compare and pass.
+
+uses strlen
+
+int DAYS :: 7
+
+fun <int> = longest(names[][]: char) {
+  int best : 0
+  for i < names.row {
+    if strlen(names[i]) > strlen(names[best]) {
+      best : i
+    }
+  }
+  return best
+}
+
+fun <> = main() {
+  char day[DAYS][10]
+  day[0] : "Monday"
+  day[1] : "Tuesday"
+  day[2] : "Wednesday"
+  day[3] : "Thursday"
+  day[4] : "Friday"
+  day[5] : "Saturday"
+  day[6] : "Sunday"
+
+  for i < DAYS {
+    ? i + 1 day[i] day[i][0]
+  }
+  ? "longest:" day[longest(day)]
+  ? "weekend:" day[5] + " and " + day[6]
+  if day[4] < day[0] {
+    ? day[4] + " sorts before " + day[0]
+  }
+}

@@ -1,0 +1,12 @@
+// with: names.cpp
+// A function may have the name of a template in the standard library, and one that takes a std::vector may take more.
+uses <int> = ::hash(a: int)
+uses <int> = ::move(a: int)
+uses <real> = ::blend(a[]: real, b[]: real, k: real)
+
+fun <> = main() {
+  a : {1., 2.}
+  b : {3., 4.}
+  ? hash(4) move(4)
+  ? blend(a, b, 2.)
+}

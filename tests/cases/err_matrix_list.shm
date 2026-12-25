@@ -1,0 +1,30 @@
+// A list for a matrix is complete: equal rows, a comma for each entry left out, and the array's own size.
+fun <> = fill(p[][]: int) {
+  p : {{1, 2}, {3}}
+}
+fun <> = main() {
+  j : {{1., 2., 3.}, {4.}}
+  k : {{1, 2},
+       {3, 4},
+       {5, 6, 7}}
+  int m[2][3] : {{1, 2, 3}, {4}}
+  int n[2][3] : {{1, 2}, {3, 4}}
+  int o[3][3]
+  o : {{9, 9}, {9, 9}}
+  real q[2][2][2]
+  q[0] : {{1., 2., 3.}, {4.}}
+  q[0] : {{1., 2., 3.}, {4., 5., 6.}}
+  c : {{{1, 2, 3}, {4, 5, 6}}, {{7, 8, 9}}}
+  c2 : {{1, 2}, {3, 4}}
+  c2 : {{1, 2, 3}, {4, 5, 6}}
+  l : {{'a', 'b'}, {'c'}}
+
+  int x[2][2] : {{,}, {,5}}
+  x : {, {1, 2}}
+  q[1] : {{1., 2.}, {3., 4.}}
+  b : {, {1, 2}, {3, }}
+  int v[5] : {1, , 3}
+  names : {"Ali", "Muhammad"}
+  fill(x)
+  ? j k m n o q c c2 l x b v names
+}

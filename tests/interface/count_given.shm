@@ -1,0 +1,7 @@
+// refused: 'sum' takes 1, got 2
+uses <int> = sum(v[n]: int)
+
+fun <> = main() {
+  int v[3]
+  ? sum(v, 4)
+}

@@ -1,0 +1,7 @@
+fun <> = main() {
+  pi +: 1
+  e -: 1
+  real pi : 3.0
+  pi +: 1
+  ? pi
+}

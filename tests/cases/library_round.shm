@@ -1,0 +1,8 @@
+// round and trunc go by other names in the C6747's runtime; the program must not care.
+uses round, trunc, floor, ceil
+
+fun <> = main() {
+  ? round(2.5) round(-2.5) round(2.4)
+  ? trunc(2.7) trunc(-2.7)
+  ? floor(-2.5) ceil(2.1)
+}

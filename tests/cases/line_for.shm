@@ -1,0 +1,12 @@
+// The bounds of a for are worked out on the for's line, whatever they call.
+fun <int> = one() {
+  int n : 1
+  return n
+}
+
+fun <> = main() {
+  int v[2]
+  for i : one() to v[one() + one()] {
+    ? "no"
+  }
+}

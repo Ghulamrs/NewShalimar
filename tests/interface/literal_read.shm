@@ -1,0 +1,13 @@
+// with: c.c p.cpp
+// A text in quotes, or one just joined, may go where C only reads.
+uses <int> = text_hash(s[n]: char)
+uses <> = upper(s[n]: char)
+
+fun <> = main() {
+  char t[4] : "ab"
+  for i < 3 {
+    ? text_hash("abc") text_hash(t + "c") text_hash(t)
+  }
+  upper(t)
+  ? t
+}

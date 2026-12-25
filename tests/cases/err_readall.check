@@ -1,0 +1,15 @@
+tests/cases/err_readall.shm:5:7: error: 'readall' fills a table of text - declare one first, like char page[20][80]
+      n : readall(f)
+          ^
+tests/cases/err_readall.shm:6:10: error: 'readall' fills a table of text - declare one first, like char page[20][80]
+      page : readall(f)
+             ^
+tests/cases/err_readall.shm:7:19: error: 'readall' fills a table of text - declare one first, like char page[20][80]
+      char line[80] : readall(f)
+                      ^
+tests/cases/err_readall.shm:8:22: error: 'readall' takes 1, got 2
+      char good[2][80] : readall(f, 2)
+                         ^
+tests/cases/err_readall.shm:9:5: error: 'readall' fills a table of text - page : readall(file)
+      ? readall(f)
+        ^

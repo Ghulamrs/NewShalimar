@@ -1,0 +1,71 @@
+uses open, create, write, close, writeall, readall, strlen
+
+fun <> = show(page[][]: char) {
+  for i < page.row {
+    ? "[" + page[i] + "]"
+  }
+}
+
+fun <> = main() {
+  char paragraph[][] : """
+    Pakistan is a great nation.
+    They are tolerant, hospitable,
+    and peace loving people.
+"""
+  int f : create("tests/out/paragraph.txt")
+  ? "written" writeall(f, paragraph)
+  close(f)
+
+  for i < paragraph.row {
+    paragraph[i] : "?"
+  }
+  f : open("tests/out/paragraph.txt")
+  paragraph : readall(f)
+  close(f)
+  show(paragraph)
+
+  // Whole lines, whatever the width declared, and spare rows empty.
+  f : open("tests/out/paragraph.txt")
+  char narrow[4][13] : readall(f)
+  close(f)
+  show(narrow)
+
+  // Two rows at a time, from where the last left off.
+  f : open("tests/out/paragraph.txt")
+  char two[2][40] : readall(f)
+  show(two)
+  two : readall(f)
+  show(two)
+  close(f)
+
+  // No newline at the end, and a return before the first.
+  f : create("tests/out/paragraph.txt")
+  write(f, int('a'))
+  write(f, 13)
+  write(f, 10)
+  write(f, int('b'))
+  close(f)
+  f : open("tests/out/paragraph.txt")
+  two : readall(f)
+  close(f)
+  show(two)
+
+  // A line longer than readall's own 255 at a time.
+  f : create("tests/out/paragraph.txt")
+  for i < 600 {
+    write(f, int('0') + i % 10)
+  }
+  close(f)
+  f : open("tests/out/paragraph.txt")
+  two : readall(f)
+  close(f)
+  int wrong : 0
+  for i < strlen(two[0]) {
+    if int(two[0][i]) != int('0') + i % 10 {
+      wrong +: 1
+    }
+  }
+  ? "long line" strlen(two[0]) "wrong" wrong
+
+  ? "closed" writeall(f, two)
+}

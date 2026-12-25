@@ -1,0 +1,11 @@
+// C's long is as wide as int here, so lround, lrint, labs, atoi and atol are
+// taken through the long long forms: a result int cannot hold stops the program.
+uses lround, lrint, labs, atoi, atol, atoll
+
+fun <> = main() {
+  int low : -2147483647 - 1
+  ? lround(2147483646.5) lround(-2147483648.4) lrint(2147483647.0) lrint(-2.5)
+  ? labs(-2147483647) labs(low + 1) atoi("2147483647") atol("-2147483648") atoll(" 42x")
+  ? atoi("") atoi("none") atol("x1")
+  ? lround(3000000000.0)
+}

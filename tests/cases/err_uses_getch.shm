@@ -1,0 +1,4 @@
+uses open, getch, putch, close
+fun <> = main() {
+  ? open("tests/out/no-such-file")
+}

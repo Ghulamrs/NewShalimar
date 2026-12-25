@@ -1,0 +1,7 @@
+// with: c.c p.cpp
+uses <int> = past_row(m[r][c]: real)
+
+fun <> = main() {
+  real m[2][3]
+  ? past_row(m)
+}

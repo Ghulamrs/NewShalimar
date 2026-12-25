@@ -1,0 +1,7 @@
+// refused: 'next' is already a function of this program
+uses <int> = next(a: int)
+uses <int> = next(a: int)
+
+fun <> = main() {
+  ? next(1)
+}

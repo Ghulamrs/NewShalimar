@@ -1,0 +1,9 @@
+include "include/units.shm"
+
+fun <int> = half(n: int) {
+  return n
+}
+
+fun <> = main() {
+  ? half(2)
+}

@@ -1,0 +1,9 @@
+// with: shapes.cpp
+// refused: unresolved
+// Without '::' the function is C, and this one is C++.
+uses <int> = plain(a: int)
+
+fun <> = main() {
+  ? plain(1)
+}
+// refused on Linux: undefined reference to `plain'

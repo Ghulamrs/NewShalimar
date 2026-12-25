@@ -1,0 +1,11 @@
+int MAX :: 3
+real RATE :: 0.5
+fun <> = main() {
+  char mark :: '*'
+  int twice :: MAX * 2
+  int v[MAX]
+  for i < MAX {
+    v[i] : i * twice
+  }
+  ? v[0] v[1] v[2] RATE mark
+}

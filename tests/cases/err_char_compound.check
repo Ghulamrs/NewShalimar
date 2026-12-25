@@ -1,0 +1,9 @@
+tests/cases/err_char_compound.shm:4:1: error: '+:' does not apply to char
+      c +: 1
+    ^
+tests/cases/err_char_compound.shm:5:1: error: '-:' does not apply to char
+      c -: 'b'
+    ^
+tests/cases/err_char_compound.shm:7:1: error: '+:' does not apply to char
+      s[0] +: 1
+    ^

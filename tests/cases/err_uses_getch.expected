@@ -1,0 +1,6 @@
+tests/cases/err_uses_getch.shm:1:12: error: 'getch' is now 'read'
+    uses open, getch, putch, close
+               ^
+tests/cases/err_uses_getch.shm:1:19: error: 'putch' is now 'write'
+    uses open, getch, putch, close
+                      ^

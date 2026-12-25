@@ -1,0 +1,11 @@
+// with: spread.cpp
+// C++, by reference: the function sets the caller's own variables.
+uses <> = stats::spread(v[n]: real, &low: real, &high: real)
+
+fun <> = main() {
+  real v[5] : {4.0, 9.5, 1.5, 7.0, 3.0}
+  real low
+  real high
+  spread(v, low, high)
+  ? "from" low "to" high
+}

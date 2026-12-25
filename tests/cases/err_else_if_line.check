@@ -1,0 +1,3 @@
+tests/cases/err_else_if_line.shm:6:13: error: Undefined variable 'q'
+      } else if q = 2 {
+                ^

@@ -1,0 +1,3 @@
+tests/cases/include/broken.shm:2:10: error: Undefined variable 'missing'
+      return missing + 1
+             ^

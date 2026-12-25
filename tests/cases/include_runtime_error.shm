@@ -1,0 +1,6 @@
+include "include/units.shm"
+
+fun <> = main() {
+  ? "before"
+  ? half(4)
+}

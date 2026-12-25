@@ -1,0 +1,8 @@
+// refused: a call gives one that no variable holds
+uses <> = upper(s[n]: char)
+
+fun <> = main() {
+  char t[4] : "abc"
+  upper(t)
+  upper("abc")
+}

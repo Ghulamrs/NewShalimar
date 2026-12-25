@@ -1,0 +1,7 @@
+// refused: 'abs' is borrowed from the library already
+uses abs
+uses <int> = abs(n: int)
+
+fun <> = main() {
+  ? abs(-1)
+}

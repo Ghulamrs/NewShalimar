@@ -1,0 +1,10 @@
+// The area functions, and through units.shm the constant they share.
+include "units.shm"
+
+fun <real> = area(w: real, h: real) {
+  return w * h * SCALE
+}
+
+fun <real> = unused(x: real) {
+  return x
+}

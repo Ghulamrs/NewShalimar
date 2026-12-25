@@ -1,0 +1,45 @@
+// A text literal that is only read is made once, not on every pass, and what
+// + joins for one statement is given back: on the C6747, with a megabyte for
+// everything, these loops used to end in "Out of memory". A literal that
+// becomes a variable, a row, or a function's argument is still its own.
+uses strlen, strcmp
+
+fun <int> = count(s[]: char) {
+  return strlen(s)
+}
+
+fun <> = spoil(s[]: char) {
+  s[0] : 'X'
+}
+
+fun <> = main() {
+  char name[10] : "omar"
+  char line[40]
+  char local[8]
+  int hits : 0
+  int total : 0
+  for i < 5000 {
+    if name = "ali" | name + "!" = "omar!" {
+      hits +: 1
+    }
+    line : "one"
+    line +: ", two"
+    line : line + " and " + 'x'
+    total +: strlen("abc") + strcmp(name, "omar") + count("four") + count(name + "s") + "abc".row
+    local : "local"
+    total +: int("xyz"[1]) - int('y')
+  }
+  ? hits total line
+
+  for i < 2 {
+    spoil("abc")
+    x : "abc"
+    x[0] : 'Z'
+    t : {"abc", "def"}
+    t[0][0] : 'Q'
+    char u[2][4]
+    u[0] : "abc"
+    u[0][0] : 'R'
+    ? "abc" x t[0] u[0]
+  }
+}

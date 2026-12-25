@@ -1,0 +1,9 @@
+// with: c.c p.cpp
+// refused: unresolved
+// '::' says C++, and the function is C.
+uses <int> = ::only_c(a: int)
+
+fun <> = main() {
+  ? only_c(1)
+}
+// refused on Linux: undefined reference to `only_c

@@ -1,0 +1,3 @@
+tests/cases/err_text_block_start.shm:2:19: error: The text begins on the line after """
+      char page[][] : """ too soon
+                      ^

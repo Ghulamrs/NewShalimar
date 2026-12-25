@@ -1,0 +1,12 @@
+// One file under several spellings is one file: "." and "name/.." count for
+// nothing, and either slash parts the names.
+include "include/shapes.shm"
+include "./include/shapes.shm"
+include "include/../include/units.shm"
+include "include/./units.shm"
+include "include\\shapes.shm"
+include "include/../../cases/include/shapes.shm"
+
+fun <> = main() {
+  ? area(3.0, 4.0) SCALE
+}

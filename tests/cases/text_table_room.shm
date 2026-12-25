@@ -1,0 +1,57 @@
+// A row of a declared text table keeps its declared room: text assigned to it
+// is copied in and cut to fit, +: on it is cut too, and it is not shared with
+// what was assigned. Rows of numbers are shared still.
+fun <> = set(row[]: char) {
+  row : "Wednesday"
+}
+
+fun <> = main() {
+  char a[2][12]
+  a[0] : "Mon"
+  char b[2][12]
+  b[0] : "Wednesday"
+  a : b
+  ? a[0] a[0].row a.col
+  a[0][5] : 'S'
+  ? a[0]
+
+  char day[2][10]
+  day[0] : "Mon"
+  set(day[0])
+  set(day[1])
+  ? day[0] day[1] day[0].row
+
+  char t[2][4]
+  t[0] +: "a text much longer than four"
+  t[1] : "abcdefgh"
+  ? "[" + t[0] + "]" "[" + t[1] + "]" t[0].row t[1].row
+
+  char name[10] : "Ali"
+  char list[2][10]
+  list[0] : name
+  name : "Omar"
+  list[1] : list[0]
+  list[0][0] : 'E'
+  ? list[0] list[1] name
+
+  // A table sized by its own text has the room of its longest.
+  char fruit[][] : {"apple", "banana", "fig"}
+  fruit[2] : "pomegranate"
+  ? fruit[2] fruit.col fruit[2].row
+  swap : fruit[1]
+  fruit[1] : fruit[0]
+  fruit[0] : swap
+  ? fruit[0] fruit[1]
+
+  // Rows of rows of text likewise.
+  char deep[2][2][6]
+  deep[0][0] : "abcdefgh"
+  deep[1] : deep[0]
+  deep[0][0] : "zz"
+  ? deep[1][0] deep[0][0]
+
+  int m[2][3] : {{1, 2, 3}, {4, 5, 6}}
+  m[0] : m[1]
+  m[1][0] : 99
+  ? m
+}

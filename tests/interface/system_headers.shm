@@ -1,0 +1,8 @@
+// A function of a system header has a header of its own name, which includes the other.
+uses <real> = floor(x: real)
+uses <int> = atoi(s[]: char)
+
+fun <> = main() {
+  ? prec(1) floor(2.7) floor(-2.7)
+  ? atoi("47") + 1
+}

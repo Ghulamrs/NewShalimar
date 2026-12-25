@@ -1,0 +1,3 @@
+tests/cases/err_include_duplicate.shm:3:13: error: Function 'half' already defined (line 3 of units.shm)
+    fun <int> = half(n: int) {
+                ^

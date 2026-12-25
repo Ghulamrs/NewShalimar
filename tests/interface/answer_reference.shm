@@ -1,0 +1,9 @@
+// with: c.c p.cpp
+// A C++ function that answers a reference answers what it refers to.
+uses <real> = n::bigger(a: real, b: real)
+uses <int> = n::counter()
+
+fun <> = main() {
+  ? bigger(1.5, 2.5) bigger(4.0, 3.0)
+  ? counter() counter()
+}

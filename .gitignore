@@ -1,0 +1,8 @@
+build/
+lib/
+shalimar.exe
+tests/out/
+.DS_Store
+tests/out-gride/
+gride-toolchain/
+tests/out-tms6747/

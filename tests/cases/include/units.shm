@@ -1,0 +1,5 @@
+real SCALE :: 2.0
+
+fun <int> = half(n: int) {
+  return n / 0
+}

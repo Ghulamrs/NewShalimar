@@ -1,0 +1,3 @@
+tests/cases/err_include_missing.shm:1:9: error: cannot read "include/nowhere.shm"
+    include "include/nowhere.shm"
+            ^
