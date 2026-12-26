@@ -5,7 +5,7 @@
 #include <cstring>
 
 // What a bridge stands on: the C++ the compiler writes for functions declared with
-// uses <...> = name(...) from C "header.h". An array's shape stays the runtime's own business.
+// uses <...> = name(...). An array's shape stays the runtime's own business.
 using namespace shm;
 
 namespace {

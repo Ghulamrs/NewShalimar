@@ -6,4 +6,4 @@ uses <int> = plain(a: int)
 fun <> = main() {
   ? plain(1)
 }
-// refused on Linux: undefined reference to `plain'
+// refused on Linux and macOS: undefined reference to `plain'|"_plain"

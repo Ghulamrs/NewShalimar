@@ -3,8 +3,10 @@
 // convention. Each instruction works from the frame and back to it.
 // ISO C++14.
 #include "BackEnd.h"
+#include "Debug.h"
 #include "Lower.h"
 #include "Text.h"
+#include "Tools.h"
 
 #include <set>
 
@@ -23,14 +25,15 @@ const char* const kSaved[] = {"B3", "A10", "A11", "A12", "A13", "B10", "B11", "B
 const int kSavedCount = 9;
 const int kSavedBytes = 40;
 const int kOwnArgs = 6;
+const int kReach = 0x7fff * 4 - 4;
 
 bool isWide(IrKind kind) { return kind == IrI64 || kind == IrF64; }
 
-struct Places {
+struct Tms6747Places {
     std::vector<int> stack;   // the offset from the stack pointer at the call, or -1 for a register
     int              end = 0;
 
-    explicit Places(const std::vector<IrKind>& kinds)  {
+    explicit Tms6747Places(const std::vector<IrKind>& kinds)  {
         int offset = 4;
         for (std::vector<IrKind>::size_type i = 0; i < kinds.size(); ++i) {
             if (static_cast<int>(i) < kRegisterArgs) { stack.push_back(-1); continue; }
@@ -43,10 +46,9 @@ struct Places {
     }
 };
 
-class Emitter {
+class Tms6747Emitter {
 public:
-    explicit Emitter(const IrModule& module)
-        : module_(module) {}
+    Tms6747Emitter(const IrModule& module, bool isDescribed) : module_(module), isDescribed_(isDescribed) {}
 
     std::string run() {
         out_ = "; " + module_.source + "\n\t.text\n";
@@ -54,13 +56,12 @@ public:
             index_ = static_cast<int>(i);
             function(module_.functions[i]);
         }
-        if (module_.globalCount > 0)
-            out_ += "\n\t.global\tshm_globals\n\t.bss\tshm_globals, " + decimal(8L * module_.globalCount) + ", 8\n";
+        if (module_.globalCount > 0) globals();
 
         out_ += "\n\t.sect\t\".const\"\n";
         for (std::vector<std::string>::size_type i = 0; i < module_.bytes.size(); ++i) {
             const std::string text = module_.bytes[i] + std::string(1, '\0');
-            out_ += "Lshmb" + decimal(static_cast<long>(i)) + ":";
+            out_ += "L$shmb" + decimal(static_cast<long>(i)) + ":";
             for (std::string::size_type k = 0; k < text.size(); ++k) {
                 out_ += k % 16 == 0 ? "\n\t.byte\t" : ", ";
                 out_ += decimal(static_cast<unsigned char>(text[k]));
@@ -78,54 +79,132 @@ public:
 
 private:
     const IrModule&       module_;
+    const bool            isDescribed_;
+    Position              position_;
+    std::vector<IrType>   types_;   // told to the debugger so far
     const IrFunction*     function_ = nullptr;
     const Frame*          frame_ = nullptr;
     int                   index_ = 0;
     int                   returns_ = 0;
+    int                   outgoing_ = 0;   // bytes at the stack pointer for the arguments of calls
     bool                  savesArgs_ = false;
     std::set<std::string> called_;
     std::string           out_;
 
+    // Tells the assembler of the line that the next instructions are for, where it is another one.
+    void place(int file, int number) {
+        if (isDescribed_ && position_.moves(file, number)) line(".dwpsn\tfile \"" + quotable(nameIn(module_.files[file])) + "\",line " + decimal(number) + ",column 0,is_stmt,isa 0");
+    }
+
     void line(const std::string& text) { out_ += "\t" + text + "\n"; }
     void op(const char* name, const std::string& a, const std::string& b) { line(std::string(name) + "\t" + a + ", " + b); }
 
-    std::string label(int block) const { return "Lshm" + decimal(index_) + "_" + decimal(block); }
+    std::string label(int block) const { return "L$shm" + decimal(index_) + "_" + decimal(block); }
 
     void constant(const std::string& value, const char* reg) {
         op("MVKL", value, reg);
         op("MVKH", value, reg);
     }
+    void constant(std::int64_t value, const char* reg) {
+        if (value >= -32768 && value <= 32767) op("MVK", decimal(value), reg);
+        else constant(decimal(value), reg);
+    }
 
-    // The frame pointer is A15; slots and temporaries lie below the saved registers.
-    int slotAt(long index) const { return frame_->slot(static_cast<int>(index)) - kSavedBytes; }
-    int tempAt(int id) const { return frame_->temp(id) - kSavedBytes; }
+    // The frame is reached from the stack pointer, which stays where the prologue puts it: slots and temporaries
+    // lie above the arguments of calls. A15 is where the pointer was, and above it are this function's own arguments.
+    int slotAt(std::int64_t index) const { return outgoing_ + frame_->size + frame_->slot(static_cast<int>(index)); }
+    int tempAt(int id) const { return outgoing_ + frame_->size + frame_->temp(id); }
 
     void address(const char* base, int offset, const char* reg) {
-        constant(decimal(offset), reg);
+        constant(offset, reg);
         line(std::string("ADD\t") + base + ", " + reg + ", " + reg);
     }
 
-    // Values pass through A0, or A1:A0 when they are 64 bits wide; A3 holds the address.
+    // Values pass through A0, or A1:A0 when they are 64 bits wide. An instruction holds an offset from the stack
+    // pointer of up to kReach, a word at a time; for more, A3 holds the address.
     void load(IrKind kind, int offset) {
-        address("A15", offset, "A3");
-        if (isWide(kind)) op("LDDW", "*A3", "A1:A0");
-        else op("LDW", "*A3", "A0");
+        if (offset > kReach) {
+            address("B15", offset, "A3");
+            loadFrom(kind, "A3");
+            return;
+        }
+        op("LDW", near(offset), "A0");
+        if (isWide(kind)) op("LDW", near(offset + 4), "A1");
         line("NOP\t4");
     }
 
     void store(IrKind kind, int offset) {
-        address("A15", offset, "A3");
-        if (isWide(kind)) op("STDW", "A1:A0", "*A3");
-        else op("STW", "A0", "*A3");
+        if (offset > kReach) {
+            address("B15", offset, "A3");
+            storeTo(kind, "A3");
+            return;
+        }
+        op("STW", "A0", near(offset));
+        if (isWide(kind)) op("STW", "A1", near(offset + 4));
+    }
+
+    static std::string near(int offset) { return "*+B15(" + decimal(offset) + ")"; }
+
+    void loadFrom(IrKind kind, const std::string& reg) {
+        if (isWide(kind)) op("LDDW", "*" + reg, "A1:A0");
+        else op("LDW", "*" + reg, "A0");
+        line("NOP\t4");
+    }
+
+    void storeTo(IrKind kind, const std::string& reg) {
+        if (isWide(kind)) op("STDW", "A1:A0", "*" + reg);
+        else op("STW", "A0", "*" + reg);
     }
 
     void loadTemp(int id) { load(function_->temps[id], tempAt(id)); }
     void storeTemp(int id) { store(function_->temps[id], tempAt(id)); }
 
-    void globalAddress(long index) {
+    void globalAddress(std::int64_t index) {
         constant("shm_globals", "A3");
-        constant(decimal(8 * index), "A2");
+        constant(8 * index, "A2");
         line("ADD\tA3, A2, A3");
+    }
+
+    // The debugger is told of a variable by a symbol, so that each has one, in the order of the places.
+    void globals() {
+        out_ += "\n\t.global\tshm_globals\n\t.bss\tshm_globals, " + decimal(isDescribed_ ? 0 : 8L * module_.globalCount) + ", 8\n";
+        for (int i = 0; isDescribed_ && i < module_.globalCount; ++i) out_ += "\t.bss\tshmg" + decimal(i) + ", 8, 8\n";
+        if (!isDescribed_) return;
+        for (const IrVariable& global : module_.globals) variable("variable", global, "DW_OP_addr shmg" + decimal(global.slot));
+        for (const IrVariable& global : module_.globals) describe(global.type);
+    }
+
+    void variable(const char* kind, const IrVariable& variable, const std::string& where) {
+        line(std::string(".dwtag\tDW_TAG_") + kind + ", DW_AT_name(\"" + variable.name + "\"), DW_AT_type(\"" + variable.type.spelling() +
+             "\"), DW_AT_location[" + where + "]");
+    }
+
+    void describe(const IrFunction& function) {
+        line(".dwtag\tDW_TAG_subprogram, DW_AT_name(\"" + function.sourceName + "\"), DW_AT_low_pc(" + function.name + ")");
+        for (const IrVariable& each : function.variables)
+            variable(each.slot < function.paramCount ? "formal_parameter" : "variable", each,
+                     "DW_OP_breg15 " + decimal(frame_->slot(each.slot) - kSavedBytes) + (each.isReference ? ", DW_OP_deref" : ""));
+        line(".dwendtag");
+        for (const IrVariable& each : function.variables) describe(each.type);
+    }
+
+    // A type and those it is made of, each once.
+    void describe(const IrType& type) {
+        for (const IrType& known : types_)
+            if (known.scalar == type.scalar && known.rank == type.rank) return;
+        types_.push_back(type);
+        const std::string name = "\"" + type.spelling() + "\"";
+        if (type.rank > 0) {
+            const IrType element = {type.scalar, type.rank - 1};
+            line(".dwtag\tDW_TAG_array_type, DW_AT_name(" + name + "), DW_AT_type(\"" + element.spelling() + "\"), DW_AT_GRIDE_runtime_array, DW_AT_byte_size(4)");
+            line(".dwendtag");
+            describe(element);
+            return;
+        }
+        const char* const size = type.scalar == IrType::Int ? "4" : type.scalar == IrType::Real ? "8" : "1";
+        const char* const encoding = type.scalar == IrType::Int ? "signed" : type.scalar == IrType::Real ? "float" : "unsigned_char";
+        line(".dwtag\tDW_TAG_base_type, DW_AT_name(" + name + "), DW_AT_byte_size(" + size + "), DW_AT_encoding(DW_ATE_" + encoding + ")");
+        line(".dwendtag");
     }
 
     void function(const IrFunction& function) {
@@ -139,21 +218,24 @@ private:
             for (const IrInst& inst : block) {
                 if (inst.op != IrInst::Call) continue;
                 if (static_cast<int>(inst.args.size()) > kOwnArgs) savesArgs_ = true;
-                const int end = Places(kindsOf(inst.args)).end;
+                const int end = Tms6747Places(kindsOf(inst.args)).end;
                 if (end > stackEnd) stackEnd = end;
             }
         }
 
         out_ += "\n\t.global\t" + function.name + "\n" + function.name + ":\n";
+        place(function.file, function.line);
+        if (isDescribed_ && !function.sourceName.empty()) describe(function);
         op("STW", "A15", "*B15");
         op("MV", "B15", "A15");
         for (int i = 0; i < (savesArgs_ ? kSavedCount : 1); ++i)
             op("STW", kSaved[i], "*-A15(" + decimal(4 * (i + 1)) + ")");
-        constant(decimal(kSavedBytes + frame.size + 8 + (stackEnd + 7) / 8 * 8), "A3");
+        outgoing_ = 8 + (stackEnd + 7) / 8 * 8;
+        constant(kSavedBytes + frame.size + outgoing_, "A3");
         line("SUB\tB15, A3, B15");
 
         const std::vector<IrKind> params(function.slots.begin(), function.slots.begin() + function.paramCount);
-        const Places places(params);
+        const Tms6747Places places(params);
         for (int i = 0; i < function.paramCount; ++i) {
             if (places.stack[i] >= 0) continue;
             op("MV", kArgLow[i], "A0");
@@ -162,13 +244,17 @@ private:
         }
         for (int i = 0; i < function.paramCount; ++i) {
             if (places.stack[i] < 0) continue;
-            load(params[i], places.stack[i]);
+            address("A15", places.stack[i], "A3");
+            loadFrom(params[i], "A3");
             store(params[i], slotAt(i));
         }
 
         for (std::vector<IrBlock>::size_type b = 0; b < function.blocks.size(); ++b) {
             out_ += label(static_cast<int>(b)) + ":\n";
-            for (const IrInst& inst : function.blocks[b]) instruction(inst);
+            for (const IrInst& inst : function.blocks[b]) {
+                place(inst.file, inst.line);
+                instruction(inst);
+            }
         }
 
         out_ += "\t.sect\t\".c6xabi.exidx:.text\"\n\t.align\t4\n\t.ulong\t$EXIDX_FUNC(" + function.name +
@@ -184,8 +270,9 @@ private:
     void instruction(const IrInst& inst) {
         const IrKind kind = inst.kind;
         switch (inst.op) {
+        case IrInst::Stack:   // withStack has made a constant of it
         case IrInst::Const:
-            constant(decimal(inst.value), "A0");
+            constant(inst.value, "A0");
             storeTemp(inst.dst);
             break;
         case IrInst::FConst: {
@@ -196,7 +283,7 @@ private:
             break;
         }
         case IrInst::Bytes:
-            constant("Lshmb" + decimal(inst.value), "A0");
+            constant("L$shmb" + decimal(inst.value), "A0");
             storeTemp(inst.dst);
             break;
         case IrInst::LoadLocal:
@@ -208,21 +295,18 @@ private:
             store(kind, slotAt(inst.value));
             break;
         case IrInst::AddrLocal:
-            address("A15", slotAt(inst.value), "A0");
+            address("B15", slotAt(inst.value), "A0");
             storeTemp(inst.dst);
             break;
         case IrInst::LoadGlobal:
             globalAddress(inst.value);
-            if (isWide(kind)) op("LDDW", "*A3", "A1:A0");
-            else op("LDW", "*A3", "A0");
-            line("NOP\t4");
+            loadFrom(kind, "A3");
             storeTemp(inst.dst);
             break;
         case IrInst::StoreGlobal:
             loadTemp(inst.args[0]);
             globalAddress(inst.value);
-            if (isWide(kind)) op("STDW", "A1:A0", "*A3");
-            else op("STW", "A0", "*A3");
+            storeTo(kind, "A3");
             break;
         case IrInst::AddrGlobal:
             globalAddress(inst.value);
@@ -231,18 +315,14 @@ private:
             break;
         case IrInst::LoadMem:
             loadTemp(inst.args[0]);
-            op("MV", "A0", "A2");
-            if (isWide(kind)) op("LDDW", "*A2", "A1:A0");
-            else op("LDW", "*A2", "A0");
-            line("NOP\t4");
+            loadFrom(kind, "A0");
             storeTemp(inst.dst);
             break;
         case IrInst::StoreMem:
             loadTemp(inst.args[0]);
             op("MV", "A0", "A2");
             loadTemp(inst.args[1]);
-            if (isWide(kind)) op("STDW", "A1:A0", "*A2");
-            else op("STW", "A0", "*A2");
+            storeTo(kind, "A2");
             break;
         case IrInst::Sext:
             loadTemp(inst.args[0]);
@@ -288,14 +368,12 @@ private:
     void call(const IrInst& inst) {
         called_.insert(inst.name);
         const std::vector<IrKind> kinds = kindsOf(inst.args);
-        const Places places(kinds);
+        const Tms6747Places places(kinds);
 
         for (std::vector<int>::size_type i = 0; i < inst.args.size(); ++i) {
             if (places.stack[i] < 0) continue;
             loadTemp(inst.args[i]);
-            address("B15", places.stack[i], "A2");
-            if (isWide(kinds[i])) op("STDW", "A1:A0", "*A2");
-            else op("STW", "A0", "*A2");
+            store(kinds[i], places.stack[i]);
         }
         for (std::vector<int>::size_type i = 0; i < inst.args.size(); ++i) {
             if (places.stack[i] >= 0) continue;
@@ -304,7 +382,7 @@ private:
             if (isWide(kinds[i])) op("MV", "A1", kArgHigh[i]);
         }
 
-        const std::string back = "Lshmr" + decimal(returns_++);
+        const std::string back = "L$shmr" + decimal(returns_++);
         constant(back, "B3");
         line("B\t" + inst.name);
         line("NOP\t5");
@@ -319,8 +397,8 @@ private:
 
 }
 
-std::string emitTms6747(const IrModule& module) {
-    return Emitter(module).run();
+std::string emitTms6747(const IrModule& module, bool isDescribed) {
+    return Tms6747Emitter(module, isDescribed).run();
 }
 
 }

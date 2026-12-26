@@ -7,6 +7,7 @@
 #include "Ast.h"
 #include "Declarations.h"
 #include "Diag.h"
+#include "Target.h"
 
 #include <map>
 #include <string>
@@ -16,13 +17,12 @@ namespace shalimar {
 
 class Sema {
 public:
-    Sema(Diagnostics& diagnostics, Arena& arena);
+    // On a target that is not hosted, file calls are left out, and calls to the other library functions
+    // that its runtime lacks are refused.
+    Sema(Diagnostics& diagnostics, Arena& arena, const Target& target);
 
-    // The C6747 has no files, so file calls are left out. Calls to the other
-    // library functions its runtime lacks are refused.
-    void forC6747() { c6747_ = true; }
-
-    bool check(Program& program);
+    // Answers the functions of C and C++ that the program declares, for their bridges.
+    std::vector<ForeignFunction> check(Program& program);
 
 private:
     using Names = std::map<std::string, const Symbol *>;
@@ -36,7 +36,7 @@ private:
     Names              globals_;
     std::map<std::string, int> laterGlobals_;   // declared further down: name -> line
     int                line_ = 0;               // of the statement being checked
-    bool               c6747_ = false;
+    bool               isHosted_;
     bool               saidNoFiles_ = false;
 
     // Sema.cpp
@@ -45,6 +45,7 @@ private:
     void checkFunction(Function& function);
     void checkGlobal(Stmt& declaration);
     void error(const std::string& text) { diag_.error(line_, text); }
+    void warning(const std::string& text);
 
     const Symbol* lookup(const std::string& name) const;
     const Symbol* local(const std::string& name) const;
@@ -62,9 +63,9 @@ private:
     const Type* typeOf(Expr* expr);
     const Type* literalType(Expr& literal);
     void        coerceLiteral(Expr& literal, const Type* type);
-    std::vector<long> extentsOf(const Expr& array) const;
-    std::vector<long> shapeOf(Expr& node);
-    std::vector<long> checkShape(Expr& value, const std::vector<long>& extents);
+    std::vector<std::int64_t> extentsOf(const Expr& array) const;
+    std::vector<std::int64_t> shapeOf(Expr& node);
+    std::vector<std::int64_t> checkShape(Expr& value, const std::vector<std::int64_t>& extents);
     void        checkVar(Expr& node);
     void        checkIndex(Expr& node);
     void        checkDim(Expr& node);

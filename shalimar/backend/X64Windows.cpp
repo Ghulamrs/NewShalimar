@@ -1,8 +1,10 @@
 // X64Windows.cpp - 2026-12-23 - G. R. Akhtar
 // x86-64 assembly for Windows, in MASM's syntax and the Windows x64 calling
-// convention. Each instruction works from the frame and back to it.
+// convention. Each instruction works from the frame and back to it, and each function
+// tells Windows how to unwind it, for debuggers and for C++ exceptions.
 // ISO C++14.
 #include "BackEnd.h"
+#include "Debug.h"
 #include "Lower.h"
 #include "Text.h"
 
@@ -19,9 +21,9 @@ const char* const kArgs32[] = {"ecx", "edx", "r8d", "r9d"};
 const int kRegisterArgs = 4;
 const int kPage = 4096;
 
-class Emitter {
+class WindowsEmitter {
 public:
-    explicit Emitter(const IrModule& module) : module_(module) {}
+    WindowsEmitter(const IrModule& module, bool isDescribed) : module_(module), isDescribed_(isDescribed) {}
 
     std::string run() {
         for (std::vector<IrFunction>::size_type i = 0; i < module_.functions.size(); ++i) {
@@ -30,6 +32,8 @@ public:
         }
 
         std::string out = "; " + module_.source + "\nOPTION\tCASEMAP:NONE\n";
+        for (std::vector<std::string>::size_type i = 0; isDescribed_ && i < module_.files.size(); ++i)
+            out += ".FILE\t" + decimal(static_cast<std::int64_t>(i) + 1) + ", \"" + windowsPath(module_, module_.files[i]) + "\"\n";
         for (const std::string& name : called_) {
             bool own = false;
             for (const IrFunction& function : module_.functions)
@@ -39,11 +43,15 @@ public:
         out += "\n_TEXT\tSEGMENT\n" + out_ + "_TEXT\tENDS\n";
         if (module_.globalCount > 0)
             out += "\n_BSS\tSEGMENT\nshm_globals\tQWORD\t" + decimal(module_.globalCount) + " DUP (0)\n_BSS\tENDS\n";
+        if (isDescribed_) out += codeView(module_, placed_);
         return out + data() + "END\n";
     }
 
 private:
     const IrModule&          module_;
+    const bool               isDescribed_;
+    Position                 position_;
+    std::vector<Placed>      placed_;
     const IrFunction*        function_ = nullptr;
     const Frame*             frame_ = nullptr;
     int                      index_ = 0;
@@ -51,6 +59,11 @@ private:
     std::vector<std::string> called_;   // in the order first called
     std::set<std::string>    seen_;
     std::string              out_;
+
+    // Tells the assembler of the line that the next instructions are for, where it is another one.
+    void place(int file, int number) {
+        if (isDescribed_ && position_.moves(file, number)) line(".LINE\t" + decimal(number) + ", " + decimal(file + 1));
+    }
 
     void line(const std::string& text) { out_ += "\t" + text + "\n"; }
     void move(const char* op, const std::string& to, const std::string& from) { line(std::string(op) + "\t" + to + ", " + from); }
@@ -64,7 +77,7 @@ private:
 
     std::string temp(int id, IrKind kind) const { return sized(kind, at("rbp", frame_->temp(id))); }
     std::string temp(int id) const { return temp(id, function_->temps[id]); }
-    std::string slot(long id, IrKind kind) const { return sized(kind, at("rbp", frame_->slot(static_cast<int>(id)))); }
+    std::string slot(std::int64_t id, IrKind kind) const { return sized(kind, at("rbp", frame_->slot(static_cast<int>(id)))); }
     std::string label(int block) const { return "Lshm" + decimal(index_) + "_" + decimal(block); }
 
     // Through the accumulator: eax for 32 bits, rax for 64 and for a real's bits.
@@ -97,17 +110,26 @@ private:
             line("jne\t" + probe);
         }
         move("sub", "rsp", decimal(size % kPage));
+        line(".ALLOCSTACK\t" + decimal(size));
     }
 
     void function(const IrFunction& function) {
         const Frame frame(function);
         function_ = &function;
         frame_ = &frame;
+        const int size = frame.size + outgoing(function);
+        const std::string body = "Lshms" + decimal(index_);
+        const std::string end = "Lshme" + decimal(index_);
 
-        out_ += "\nPUBLIC\t" + function.name + "\n" + function.name + "\tPROC\n";
+        out_ += "\nPUBLIC\t" + function.name + "\n" + function.name + "\tPROC FRAME\n";
+        place(function.file, function.line);
         line("push\trbp");
+        line(".PUSHREG\trbp");
         move("mov", "rbp", "rsp");
-        reserve(frame.size + outgoing(function));
+        line(".SETFRAME\trbp, 0");
+        reserve(size);
+        line(".ENDPROLOG");
+        out_ += body + ":\n";
 
         for (int i = 0; i < function.paramCount; ++i) {
             const IrKind kind = function.slots[i];
@@ -118,20 +140,25 @@ private:
 
         for (std::vector<IrBlock>::size_type b = 0; b < function.blocks.size(); ++b) {
             out_ += label(static_cast<int>(b)) + ":\n";
-            for (const IrInst& inst : function.blocks[b]) instruction(inst);
+            for (const IrInst& inst : function.blocks[b]) {
+                place(inst.file, inst.line);
+                instruction(inst);
+            }
         }
-        out_ += function.name + "\tENDP\n";
+        out_ += end + ":\n" + function.name + "\tENDP\n";
+        placed_.push_back({&function, end, frame.slot(0), size, body});
     }
 
     void instruction(const IrInst& inst) {
         const IrKind kind = inst.kind;
         switch (inst.op) {
+        case IrInst::Stack:   // withStack has made a constant of it
         case IrInst::Const:
             move("mov", temp(inst.dst), decimal(inst.value));
             break;
         case IrInst::FConst:
             reals_.push_back(inst.real);
-            copy(IrI64, temp(inst.dst), "QWORD PTR Lshmr" + decimal(static_cast<long>(reals_.size()) - 1));
+            copy(IrI64, temp(inst.dst), "QWORD PTR Lshmr" + decimal(static_cast<std::int64_t>(reals_.size()) - 1));
             break;
         case IrInst::Bytes:
             move("lea", "rax", "Lshmb" + decimal(inst.value));
@@ -206,7 +233,7 @@ private:
                 move("mov", "rax", temp(argument, IrI64));
                 move("mov", sized(IrI64, at("rsp", 8 * static_cast<int>(i))), "rax");
             } else if (kind == IrF64) {
-                move("movsd", "xmm" + decimal(static_cast<long>(i)), temp(argument));
+                move("movsd", "xmm" + decimal(static_cast<std::int64_t>(i)), temp(argument));
             } else {
                 move("mov", kind == IrI32 ? kArgs32[i] : kArgs64[i], temp(argument));
             }
@@ -223,7 +250,7 @@ private:
         std::string out = "\nCONST\tSEGMENT\n";
         for (std::vector<std::string>::size_type i = 0; i < module_.bytes.size(); ++i) {
             const std::string text = module_.bytes[i] + std::string(1, '\0');
-            out += "Lshmb" + decimal(static_cast<long>(i));
+            out += "Lshmb" + decimal(static_cast<std::int64_t>(i));
             for (std::string::size_type k = 0; k < text.size(); ++k) {
                 out += k % 16 == 0 ? std::string(k ? "\n" : "") + "\tDB\t" : ", ";
                 out += decimal(static_cast<unsigned char>(text[k]));
@@ -238,8 +265,8 @@ private:
 
 }
 
-std::string emitX64Windows(const IrModule& module) {
-    return Emitter(module).run();
+std::string emitX64Windows(const IrModule& module, bool isDescribed) {
+    return WindowsEmitter(module, isDescribed).run();
 }
 
 }

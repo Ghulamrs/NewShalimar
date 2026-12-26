@@ -1,0 +1,6 @@
+tests/cases/err_size_range.shm:2:5: error: 'huge': size is past the range of int
+    int huge[2000000000 * 2000000000 * 2000000000]
+        ^
+tests/cases/err_size_range.shm:5:7: error: 'twice': size is past the range of int
+      int twice[2000000000 * 2]
+          ^

@@ -1,5 +1,5 @@
 // Foreign.cpp - 2026-12-25 - G. R. Akhtar
-// C90 goes through GRIDE's c90 and C++11 through its cpp11; on Linux both go through the system's compilers.
+// Compiles the bridges, and the C and C++ sources that --with names, with the target's own compilers.
 // ISO C++14.
 #include "Foreign.h"
 #include "Text.h"
@@ -19,79 +19,79 @@ bool isCppSource(const std::string& path) { return endsWith(path, ".cpp") || end
 
 class Compiler {
 public:
-    Compiler(const std::string& target, const std::string& toolchain, WorkFolder& work)
-        : target_(target), toolchain_(toolchain), work_(work) {}
+    Compiler(const Toolchain& toolchain, WorkFolder& work) : toolchain_(toolchain), work_(work) {}
 
-    // 'folder' is where the source's headers are looked for first.
-    // The object is <name>.obj among the working files.
-    bool compile(bool isCpp, const std::string& source, const std::string& folder, const std::string& name) {
-        const std::string object = work_.file(name + ".obj");
-        if (target_ == "x86_64-linux")
-            return run(std::string(isCpp ? "c++ -std=c++11 -Werror=narrowing" : "cc -std=c90") + " -O2 -I" + quoted(folder) + " -c " +
-                       quoted(source) + " -o " + quoted(object));
-        const bool windows = target_ == "x86_64-windows";
-        const std::string assembly = work_.file(name + (windows ? ".asm" : ".s"));
-        return run(tool(toolchain_, isCpp ? "cpp11" : "c90") + " -S -nologo -O2 -arch " + target_ + (windows ? " -masm=masm " : " ") +
-                   quoted("-I" + folder) + " " + quoted(source) + " -o " + quoted(assembly)) &&
-               run(tool(toolchain_, windows ? "masm" : "asm6x") + (windows ? " -t x64 " : " ") + quoted(assembly) + " -o " + quoted(object));
+    // Each answers the name its files have among the working ones, or nothing. A bridge has none when the function
+    // is not what the program says it is.
+    std::string bridge(const Bridge& bridge) {
+        const std::string name = next();
+        const std::string source = work_.file(name + ".cpp");
+        if (!writeFile(source, bridge.text)) return "";
+        return compile(true, source, bridge.folder, name) && takesNothing(bridge, name) ? name : "";
     }
 
-    // A source in C90 that is compiled to see whether it can be; the compiler's words are shown on demand.
-    bool accepts(const std::string& text, const std::string& folder, const std::string& name, bool isShown) {
-        const std::string source = work_.file(name + ".c");
-        const std::string answer = work_.file(name + ".c.out");
-        if (!writeFile(source, text)) return false;
-        const std::string command =
-            (target_ == "x86_64-linux" ? "cc -std=c90 -S -I" + quoted(folder)
-                                       : tool(toolchain_, "c90") + " -S -nologo -arch " + target_ + " " + quoted("-I" + folder)) +
-            " " + quoted(source) + " -o " + quoted(answer);
-        return isShown ? run(command) : succeeds(command);
+    std::string source(const std::string& path) {
+        const std::string name = next();
+        return compile(isCppSource(path), path, folderOf(path), name) ? name : "";
+    }
+
+    std::string object(const std::string& name) {
+        if (name.empty()) return "";
+        const std::string object = work_.file(name + ".obj");
+        return toolchain_.assemble(assembly(name), object) ? object : "";
     }
 
 private:
-    std::string target_, toolchain_;
-    WorkFolder& work_;
+    const Toolchain& toolchain_;
+    WorkFolder&      work_;
+    int              made_ = 0;
+
+    std::string next() { return "foreign" + decimal(made_++); }
+
+    std::string assembly(const std::string& name) { return work_.file(name + toolchain_.target().assembly); }
+
+    bool compile(bool isCpp, const std::string& source, const std::string& folder, const std::string& name) {
+        return toolchain_.compile(isCpp, source, folder, assembly(name));
+    }
+
+    // Each probe is a source in C90 that is compiled to see whether it can be.
+    bool accepts(const std::string& text, const std::string& folder, const std::string& name, bool isShown) {
+        const std::string source = work_.file(name + ".c");
+        return writeFile(source, text) && toolchain_.accepts(false, source, folder, work_.file(name + ".c.out"), isShown);
+    }
+
+    bool takesNothing(const Bridge& bridge, const std::string& name) {
+        for (const Probe& probe : bridge.probes) {
+            if (!accepts(probe.right, bridge.folder, name, true)) return false;
+            if (!accepts(probe.wrong, bridge.folder, name, false)) continue;
+            std::cerr << probe.place << ":1: error: '" << probe.name
+                      << "' is declared to take nothing, and the header does not say so: it has () where C90 needs (void)\n";
+            return false;
+        }
+        return true;
+    }
 };
 
 }
 
-namespace {
-
-bool takeNothing(Compiler& compiler, const Bridge& bridge, const std::string& name) {
-    for (const Probe& probe : bridge.probes) {
-        if (!compiler.accepts(probe.right, bridge.folder, name, true)) return false;
-        if (!compiler.accepts(probe.wrong, bridge.folder, name, false)) continue;
-        std::cerr << probe.place << ":1: error: '" << probe.name
-                  << "' is declared to take nothing, and the header does not say so: it has () where C90 needs (void)\n";
-        return false;
-    }
+bool checkForeign(const Toolchain& toolchain, WorkFolder& work, const std::vector<Bridge>& bridges) {
+    Compiler compiler(toolchain, work);
+    for (const Bridge& bridge : bridges)
+        if (compiler.bridge(bridge).empty()) return false;
     return true;
 }
 
-}
-
-bool compileForeign(const std::string& target, const std::string& toolchain, WorkFolder& work,
-                    const std::vector<Bridge>& bridges, std::vector<std::string>& libraries) {
-    Compiler compiler(target, toolchain, work);
-    std::vector<std::string> objects;
+bool compileForeign(const Toolchain& toolchain, WorkFolder& work, const std::vector<Bridge>& bridges,
+                    const std::vector<std::string>& libraries, std::vector<std::string>& objects) {
+    Compiler compiler(toolchain, work);
     for (const Bridge& bridge : bridges) {
-        const std::string name = "foreign" + decimal(static_cast<long>(objects.size()));
-        const std::string source = work.file(name + ".cpp");
-        if (!writeFile(source, bridge.text) || !compiler.compile(true, source, bridge.folder, name) ||
-            !takeNothing(compiler, bridge, name))
-            return false;
-        objects.push_back(work.file(name + ".obj"));
+        objects.push_back(compiler.object(compiler.bridge(bridge)));
+        if (objects.back().empty()) return false;
     }
     for (const std::string& path : libraries) {
-        if (!isCppSource(path) && !endsWith(path, ".c")) {
-            objects.push_back(path);
-            continue;
-        }
-        const std::string name = "foreign" + decimal(static_cast<long>(objects.size()));
-        if (!compiler.compile(isCppSource(path), path, folderOf(path), name)) return false;
-        objects.push_back(work.file(name + ".obj"));
+        objects.push_back(isCppSource(path) || endsWith(path, ".c") ? compiler.object(compiler.source(path)) : path);
+        if (objects.back().empty()) return false;
     }
-    libraries = objects;
     return true;
 }
 

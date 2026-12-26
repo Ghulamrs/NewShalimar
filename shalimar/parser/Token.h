@@ -4,6 +4,7 @@
 // ISO C++14.
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -23,7 +24,7 @@ struct Token {
     int         line = 0;
     int         col = 0;
     std::string text;
-    long        intValue = 0;
+    std::int64_t intValue = 0;
     double      realValue = 0.0;
 
     std::string spelling() const;

@@ -4,7 +4,7 @@
 // ISO C++14.
 #pragma once
 
-#include "Ast.h"
+#include "Declarations.h"
 #include "Source.h"
 
 #include <string>
@@ -29,6 +29,6 @@ struct Bridge {
 // What the program calls in place of a function that has a bridge.
 std::string bridgeSymbol(const std::string& name);
 
-std::vector<Bridge> writeBridges(const Program& program, const Source& source);
+std::vector<Bridge> writeBridges(const std::vector<ForeignFunction>& functions, const Source& source);
 
 }

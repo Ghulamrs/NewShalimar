@@ -1,19 +1,19 @@
 // BackEnd.cpp - 2026-12-23 - G. R. Akhtar
-// From a module's intermediate representation to a target's assembly text.
-// One emitter a target; a target without one yet is reported as such.
+// From a module's intermediate representation to a target's assembly text, by one emitter for each target.
 // ISO C++14.
 #include "BackEnd.h"
+#include "Lower.h"
 
 namespace shalimar {
 
-bool hasBackEnd(const std::string& target) {
-    return target == "x86_64-linux" || target == "x86_64-windows" || target == "tms6747";
-}
-
-std::string emitAssembly(const IrModule& module, const std::string& target) {
-    if (target == "x86_64-linux") return emitX64Linux(module);
-    if (target == "x86_64-windows") return emitX64Windows(module);
-    if (target == "tms6747") return emitTms6747(module);
+std::string emitAssembly(const IrModule& written, const Target& target, bool isDescribed) {
+    const IrModule module = withStack(written, target.stack);
+    switch (target.machine) {
+    case Target::X64Windows:  return emitX64Windows(module, isDescribed);
+    case Target::X64Linux:    return emitX64Linux(module, isDescribed);
+    case Target::Arm64Darwin: return emitArm64Darwin(module, isDescribed);
+    case Target::Tms6747:     return emitTms6747(module, isDescribed);
+    }
     return std::string();
 }
 

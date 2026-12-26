@@ -30,15 +30,17 @@ bool hasEvenRows(const Expr& table, std::vector<Expr*>::size_type& length) {
 }
 
 void Declarations::check(Program& program) {
-    program_ = &program;
     std::set<std::string> declared;
     for (Prototype& f : program.foreign) {
         if (program.find(f.name) || !declared.insert(f.name).second)
             diag_.error(f.line, "'" + f.name + "' is already a function of this program; wrap the foreign one in a function of another name");
         if (program.borrowedOn(f.name))
             diag_.error(f.line, "'" + f.name + "' is borrowed from the library already; wrap the foreign one in a function of another name");
-        checkCounts(f);
-        for (const Param& input : f.taken)
+        std::vector<Taken> taken;
+        checkCounts(f, taken);
+        functions_.emplace_back(f);
+        functions_.back().taken = taken;
+        for (const Taken& input : taken)
             if (input.type->rank() > 2)
                 diag_.error(f.line, "'" + input.name + "' has " + decimal(input.type->rank()) + " dimensions; C and C++ are given at most two");
     }
@@ -46,35 +48,34 @@ void Declarations::check(Program& program) {
 
 // v[n]: real - after v the function takes n, the count of v; or elsewhere, where n: int is written. A call
 // leaves it out: only the array knows its true length.
-void Declarations::checkCounts(Prototype& f) {
+void Declarations::checkCounts(Prototype& f, std::vector<Taken>& taken) {
     std::set<std::string> names;
     for (const Param& input : f.inputs)
         if (!names.insert(input.name).second)
             diag_.error(f.line, "'" + input.name + "' names two parameters of '" + f.name + "'");
-    f.taken.clear();
     for (const Param& input : f.inputs) {
-        f.taken.push_back(input);
+        taken.emplace_back(input);
         for (const std::string& count : input.counts) {
             if (count.empty() || !names.insert(count).second) continue;
             Param counter;
             counter.name = count;
             counter.type = Type::intType();
-            f.taken.push_back(counter);
+            taken.emplace_back(counter);
         }
     }
     for (const Param& input : f.inputs)
         for (const std::string& count : input.counts) {
             if (count.empty()) continue;
             const std::string which = "'" + input.name + "[" + count + "]'";
-            Param* counter = nullptr;
-            for (Param& other : f.taken)
+            Taken* counter = nullptr;
+            for (Taken& other : taken)
                 if (other.name == count && other.type == Type::intType() && !other.byReference) counter = &other;
             if (!counter) diag_.error(f.line, which + ": '" + count + "' is not an int parameter of '" + f.name + "'");
             else if (counter->isCount) diag_.error(f.line, which + ": '" + count + "' counts another dimension already, and the two may differ");
             else counter->isCount = true;
         }
     f.inputs.clear();
-    for (const Param& input : f.taken)
+    for (const Taken& input : taken)
         if (!input.isCount) f.inputs.push_back(input);
 }
 
@@ -84,9 +85,9 @@ void Declarations::lend(int line, const Prototype& f, const Param& parameter) {
 
 void Declarations::giveLiteral(const Prototype& f, std::vector<Param>::size_type which) {
     const std::string name = f.inputs[which].name;
-    for (Prototype& declared : program_->foreign)
-        for (Param& taken : declared.taken)
-            if (&declared == &f && taken.name == name) taken.isLiteral = true;
+    for (ForeignFunction& declared : functions_)
+        for (Taken& taken : declared.taken)
+            if (declared.name == f.name && taken.name == name) taken.isLiteral = true;
 }
 
 void Declarations::madeFrom(int line, const Expr& list) {

@@ -8,10 +8,10 @@
 
 namespace shalimar {
 
-Sema::Sema(Diagnostics& diagnostics, Arena& arena)
-    : diag_(diagnostics), arena_(arena), foreign_(diagnostics) {}
+Sema::Sema(Diagnostics& diagnostics, Arena& arena, const Target& target)
+    : diag_(diagnostics), arena_(arena), foreign_(diagnostics), isHosted_(target.isHosted) {}
 
-bool Sema::check(Program& program) {
+std::vector<ForeignFunction> Sema::check(Program& program) {
     program_ = &program;
     checkHeads();
     markCalls();
@@ -19,10 +19,10 @@ bool Sema::check(Program& program) {
     for (std::vector<Program::Entry>::size_type i = 0; i < program.order.size(); ++i) {
         const Program::Entry& entry = program.order[i];
         if (!entry.isFunction) checkGlobal(*program.globals[entry.index]);
-        else if (!c6747_ || !program.functions[entry.index]->isPrelude) checkFunction(*program.functions[entry.index]);
+        else if (isHosted_ || !program.functions[entry.index]->isPrelude) checkFunction(*program.functions[entry.index]);
     }
     foreign_.checkTables();
-    return !diag_.hasErrors();
+    return foreign_.functions();
 }
 
 void Sema::checkHeads() {
@@ -30,7 +30,7 @@ void Sema::checkHeads() {
 
     for (const Prototype& f : program.foreign) {
         if (f.outputs.size() > 1)
-            diag_.error(f.line, "'" + f.name + "' is declared with " + decimal(static_cast<long>(f.outputs.size())) +
+            diag_.error(f.line, "'" + f.name + "' is declared with " + decimal(static_cast<std::int64_t>(f.outputs.size())) +
                                 " outputs; a library function may answer at most one");
     }
     foreign_.check(program);
@@ -106,6 +106,11 @@ void Sema::checkFunction(Function& function) {
 
     scopes_.clear();
     function_ = nullptr;
+}
+
+// The compiler's own functions have no line in the user's files, and nothing there for the user to mend.
+void Sema::warning(const std::string& text) {
+    if (!function_ || !function_->isPrelude) diag_.warning(line_, text);
 }
 
 // ---- names ----

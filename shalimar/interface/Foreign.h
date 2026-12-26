@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Bridge.h"
+#include "Toolchain.h"
 #include "WorkFolder.h"
 
 #include <string>
@@ -11,9 +12,12 @@
 
 namespace shalimar {
 
-// Each bridge becomes an object, and each source among 'libraries' is replaced by its own.
-// They are written in 'work', and last as long as it does.
-bool compileForeign(const std::string& target, const std::string& toolchain, WorkFolder& work,
-                    const std::vector<Bridge>& bridges, std::vector<std::string>& libraries);
+// Whether each function is what the program says it is; nothing is assembled. The reason goes to standard error.
+bool checkForeign(const Toolchain& toolchain, WorkFolder& work, const std::vector<Bridge>& bridges);
+
+// Adds to 'objects' one for each bridge, and each of 'libraries': a source as the object made of it.
+// What is made is written in 'work', and lasts as long as it does.
+bool compileForeign(const Toolchain& toolchain, WorkFolder& work, const std::vector<Bridge>& bridges,
+                    const std::vector<std::string>& libraries, std::vector<std::string>& objects);
 
 }

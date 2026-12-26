@@ -58,14 +58,14 @@ compiler, read Part III.
 ## Overview
 
 Shalimar is a small language for numeric work: three types, `int`, `real` and `char`, and arrays of them. NewShalimar
-compiles it for three targets, `x86_64-windows`, `x86_64-linux` and TI's C6747, `tms6747`.
+compiles it for four targets, `x86_64-windows`, `x86_64-linux`, `arm64-darwin` (macOS) and TI's C6747, `tms6747`.
 
 ### Principles
 
 - **An unsafe call to C or C++ does not compile.** It is refused, not stopped when it runs.
 - **Only `int`, `real`, `char` and arrays of them cross** to C and C++.
-- **The language's checks live in the runtime,** so all three targets behave alike.
-- **The front and the back share the IR alone.** A new target is a new file in `backend`.
+- **The language's checks live in the runtime,** so all targets behave alike.
+- **The front and the back share the IR alone.** A new target is a row in `Target.cpp`, a new file in `backend`, and its tools.
 - **A fault in GRIDE's tools is mended in GRIDE,** not worked round here.
 
 ### Decisions
@@ -75,9 +75,9 @@ compiles it for three targets, `x86_64-windows`, `x86_64-linux` and TI's C6747, 
 | Project | New, beside Compiler-Six; home `Documents/Claude/NewShalimar` |
 | Compiler's own source | ISO C++14, as GRIDE's other compilers and tools are; headers are `.h` with `#pragma once`, as theirs. Chosen 2026-12-24 in place of the C++98 it began in. No `new`, no `delete` |
 | Language | Compiler-Six's, plus the extensions of [section 32](#32-the-language-against-compiler-six) |
-| Targets | x86_64-windows, x86_64-linux, tms6747 |
-| Back ends write | Assembly text on all three. Linux: the system's `c++` finishes. Windows: GRIDE's masm and link. The C6747: GRIDE's asm6x and lnk6x |
-| Runtime | Compiler-Six's `shm_*` runtime: a copy in `runtime/`, with four additions: `shm_text_from_char`; `shm_file_*`; `Bridge.cpp`, which lends arrays to C and C++; and eight hidden bytes after every array, in `Array.cpp` |
+| Targets | x86_64-windows, x86_64-linux, tms6747; and arm64-darwin since 2026-12-26 |
+| Back ends write | Assembly text on all of them. Linux and macOS: the system's `c++` finishes. Windows: GRIDE's masm and link. The C6747: GRIDE's asm6x and lnk6x |
+| Runtime | Compiler-Six's `shm_*` runtime: a copy in `runtime/`, with 22 functions more and one changed, which [section 32](#the-runtime) lists. A program compiled here needs this runtime; one that Six compiled runs with either |
 
 ### Where it stands
 
@@ -409,6 +409,9 @@ Prints:
 | `n : 5` | n becomes 5 |
 | `n +: 3` | the same as `n : n + 3` |
 | `n -: 1` | the same as `n : n - 1` |
+
+An int may be given a real: `n -: 0.5` works out `n - 0.5` in real, and n keeps the whole part, so that 6 becomes 5. The
+compiler warns of it, unless what is given is a whole number such as `2.0`.
 
 With an element, as in `v[next()] +: 1`, the index is worked out once: the element that is read is the
 one that is written. `+:` and `-:` are for numbers, and `+:` for text; a `char` takes neither.
@@ -1070,9 +1073,9 @@ Error: line 2: Recursion too deep in 'forever' (limit 128)
 The limit is 256 divided by one more than the number of arguments: 128 deep for one argument, 85
 for two. All functions together may be 1024 deep.
 
-These are the most there can be. Each call in progress also takes room on the stack for every name and
-every step of the function, and the stack is 8 megabytes on Windows and 1 megabyte on the C6747. A long
-function that calls itself may fill it sooner, and the program then stops with
+These are the most there can be. Each call in progress also takes room on the stack for every name
+of the function, and the stack is 8 megabytes on Windows and 1 megabyte on the C6747, unless the program
+is linked with another size, and on Linux and macOS it is what the user's limit allows; the program finds out which. A long function that calls itself may fill it sooner, and the program then stops with
 `Stack full in 'f' - too many calls deep for what each holds`.
 
 ---
@@ -1794,6 +1797,19 @@ shalimar.exe area.shm
 - Messages name the file and the line in it.
 - Only one file may have a `main()`.
 
+**Several files on the command line** are another way, and the one GRIDE's projects use:
+
+```bash
+shalimar.exe area.shm shapes.shm
+```
+
+- The first is the program. From each of the others, the library files, come only the functions that the program
+  calls, those that they call in turn, and with them their file's globals and `uses` lines.
+- A library file may have a `main()` of its own, with which it runs alone; here it is left out.
+- A call means the function of the file it stands in, then the program's, then a library's. Two functions of one name
+  that are both called are refused.
+- A global of a library belongs to that file and those after it: the program, which comes first, cannot name it.
+
 ### Calling C and C++
 
 A function written in C90 or C++11 is declared with `uses` and its heading:
@@ -2374,20 +2390,44 @@ and printed the same.
 ## 15. The compiler's options
 
 ```
-shalimar [options] <file>
+shalimar [options] <file> [library files]
 ```
 
 | Option | Does |
 |---|---|
-| `-o <path>` | names the program, or with `-S` the assembly |
-| `-S` | stops at the assembly text |
-| `--check` | checks the program and stops |
+| `-o <path>` | names the program, or what `-S` or `-c` writes |
+| `-S` | stops at the assembly text; refused for a program that calls C or C++, whose calls are checked as it is built |
+| `-c` | stops at the object file; refused for the same programs |
+| `-g` | tells a debugger the lines, functions and variables of the program; C and C++ sources given with it are then compiled with `-O0 -g` |
+| `--debug` | links the runtime that can stop at a line, for GRIDE; see below |
+| `--check` | checks the program, its calls to C and C++ too, and stops |
 | `--ir` | prints the compiler's own intermediate code and stops |
-| `--target=<name>` | `x86_64-windows`, `x86_64-linux` or `tms6747`; without it, this machine's |
+| `--target=<name>` | `x86_64-windows`, `x86_64-linux`, `arm64-darwin` or `tms6747`; without it, this machine's |
 | `--with=<path>` | compiles and adds a C or C++ source, or adds an object file or library |
 | `--bridge` | prints the C++ written between the program and the C and C++ functions it declares, and stops |
 | `--toolchain=<dir>` | where GRIDE's tools and libraries are, when not beside the compiler |
-| `--runtime=<path>` | the Linux runtime library, when not beside the compiler |
+| `--runtime=<path>` | the runtime library for Linux or macOS, when not beside the compiler |
+| `--version`, `--help` | prints the version, or these options, and stops |
+| `-O0` `-O1` `-O2`, `-masm=masm`, `--no-search`, `-nologo` | taken because GRIDE gives them, and change nothing: there is one way to compile, one spelling for masm, no search and no banner |
+
+**A program built with `-g`** can be stopped at any line and its variables read by lldb on macOS, gdb on Linux, cdb,
+Visual Studio or GRIDE's gride-dbg on Windows, and GRIDE's sim6747 for the C6747. All but the last read variables as C
+does. An array is there a pointer to its `count`, a word of the runtime's own, and its `data`, so that `w[2]` is read as
+`w->data[2]`, and `grid[1][2]` as `grid->data[1]->data[2]`; sim6747 takes `grid[1][2]` itself. An `&` parameter shows the
+caller's variable. On Windows the information goes into a `.pdb` beside the program, on macOS into a `.dSYM` folder, and
+elsewhere into the program itself.
+
+**A program built with `--debug`** runs as any other, unless `SHM_DEBUG=1` is set in its environment. Then it names its
+files, waits, and takes GRIDE's commands on its input: `b` and `d` set and clear a stop at a file and line, `s`, `n` and
+`o` go to the next line, over calls, and out of the function, `c` goes on, `w` says where it is and `q` ends it. What it
+answers begins with `#` and goes to the error output. The runtime for it is `shmrtd.lib` on Windows, `shmrt6xd.lib` for the
+C6747 and `lib/shmrt-<target>-debug.a` elsewhere; `make` and `tools/gride-toolchain.sh` build it with the other.
+
+Without `-o` the result stands beside the source, under its name. Any other option is refused, never passed over.
+
+The variables `SHALIMAR_AS` and `SHALIMAR_LD` may name the assembler and the linker for Windows and the C6747, by
+their paths. Otherwise they and the other tools come from the folder named with `--toolchain`, or from beside the
+compiler; only when none was named are they looked for on the `PATH`.
 
 A build keeps its working files in a new folder of its own among the system's temporary ones, and removes them
 afterwards. Beside your source it writes only the program and, for the C6747, the linker's `.map`.
@@ -2470,6 +2510,8 @@ In this list, names and numbers in the messages stand for yours.
 | `a library function's name must follow the comma` | finish the list |
 | `cannot read "file.shm"` | check the included file's name and folder |
 | `'include' belongs outside every function` | move it out |
+| `Nested more than 256 deep` | brackets, blocks or signs inside one another: divide the program |
+| `An expression of more than 2000 operations - divide it` | work it out in several statements |
 
 ### Names
 
@@ -2534,6 +2576,7 @@ bridge, which `--bridge` prints.
 | Message | What to do |
 |---|---|
 | `'v': size must be 1 or more, got 0` / `size must be int, not real` | give a proper size |
+| `'v': size is past the range of int` | the largest size is 2147483647 |
 | `'v': [] needs a size, unless rows of text give it` | only a list of texts can size a table |
 | `'N': a constant is a single value, not an array` | use an ordinary array |
 | `Declare the array 'b' first` | only a list in braces, or text, can create one |
@@ -2557,6 +2600,7 @@ bridge, which `--bridge` prints.
 | `'f' is never called` | perhaps a spelling mistake, or left over |
 | `'x' hides a global` | in this function, `x` is the local one |
 | `Loop never runs: 'i' starts at 10 and step 1 moves away from 1` | add `step -1` |
+| `'+:' works in real here, and the int keeps only the whole part of the result` | an int is given a real; write `n : n + int(x)` if x was to be cut first |
 | `'open' and every other file call is left out: the C6747 has no files` | [section 14](#14-the-c6747) |
 
 `'system' is not in the C6747's runtime` is an error, for that target only.
@@ -2601,7 +2645,7 @@ These begin `Error: line 12:` and stop the program. What it printed before stays
 | Length of a file's name | 1023 characters |
 | Calls deep, one function | 256 / (arguments + 1) |
 | Calls deep, all functions | 1024 |
-| The stack, which the calls in progress share | 8 megabytes on Windows, 1 megabyte on the C6747 |
+| The stack, which the calls in progress share | 8 megabytes on Windows, 1 megabyte on the C6747, or what the program is linked with; the user's limit elsewhere |
 
 ### What the language does not have
 
@@ -3063,8 +3107,8 @@ use 2.14 or later.
 
 ## 29. The tests of the interface
 
-`tests/interface.py` builds everything for the machine it is on, Windows or Linux, and for the C6747, and runs what
-builds. On Linux g++ compiles the C++, so a refusal is in its words, which `refused.txt` gives beside the others; and
+`tests/interface.py` builds everything for the machine it is on, Windows, Linux or macOS, and for the C6747, and runs what
+builds. On Linux g++ compiles the C++, and on macOS clang, so a refusal is in their words, which `refused.txt` gives beside the others; and
 `wchar_t` holds every int there, so the one declaration that turns on it is left out.
 
 - `tests/interface/refused.txt`: declarations that must not compile, each with words the refusal must hold.
@@ -3085,24 +3129,26 @@ representation, in ISO C++14 as the rest of GRIDE's toolchain is.
 
 Each field of the work has a folder in `shalimar`: `parser`, `sema`, `irgen`, `interface` and `backend`. What they
 share, and the files that start the program, stand in `shalimar` itself. The last column is the rule each part keeps
-to; one include path serves all, so the build does not enforce it.
+to; one include path serves all, and `tests/layers.py` checks the rule against every `#include`.
 
 | Part | Files | Uses |
 |---|---|---|
-| Common | Source, Diag, Text, Tools, WorkFolder: diagnostics, numbers as text, the toolchain's programs, a build's working files | - |
+| Common | Source, Diag, Text, Tools, WorkFolder: diagnostics, numbers as text, files, a build's working files. Target: what is known of each machine. Toolchain: the programs that finish a build for it | - |
 | Tree | Types, Ast | - |
 | `parser` | Token, Lexer, Include, Parser: from the text to the tree | common, tree |
 | `interface` | Calling C and C++: Declarations, Bridge, Views, Foreign; [Part II](#part-ii-the-c-and-c-interface) | common, tree |
-| `sema` | Library, Sema, SemaExpr, SemaStmt: the checks | common, tree, interface |
+| `sema` | Libraries: what a program takes from its library files. Library, Sema, SemaExpr, SemaStmt: the checks | common, tree, interface |
 | IR | Ir: the intermediate representation | common |
 | `irgen` | IrGen, IrGenExpr, IrGenStmt: from the checked tree to the IR | common, IR, tree, sema, interface |
 | Optimizer | Stage 4: IR to IR. Not begun | IR |
-| `backend` | BackEnd, Lower: what the emitters share; and one emitter for each target | common, IR |
+| `backend` | BackEnd, Lower: what the emitters share; one emitter for each target; Debug, Dwarf, CodeView: what `-g` tells a debugger | common, IR |
 | Driver | main, Build, Prelude: the command line | all of them |
 
 The IR is the one thing the front and the back share: nothing after `irgen`
-sees the syntax tree, and no emitter sees another. A new target is a new
-file in `backend`; the optimizer will read and write the IR alone.
+sees the syntax tree, and no emitter sees another. A new target is a row in
+`Target.cpp`, a new file in `backend`, and its tools in `Toolchain.cpp`; a
+switch that forgets it does not compile. The optimizer will read and write the
+IR alone.
 
 ## 31. The path of a program
 
@@ -3127,16 +3173,23 @@ equality is pointer equality.
 **IR.** cppparse's three-address form, cut to what Shalimar needs: functions
 of basic blocks, each ending in a jump or a return; temporaries assigned once;
 variables as frame slots. A value is an int, a 64-bit count, a real or an
-address, the last as wide as the target makes it. Seventeen instructions: `const fconst bytes loadlocal
-storelocal addrlocal loadglobal storeglobal addrglobal loadmem storemem sext trunc call
+address, the last as wide as the target makes it. Eighteen instructions: `const fconst bytes loadlocal
+storelocal addrlocal loadglobal storeglobal addrglobal loadmem storemem stack sext trunc call
 br condbr ret`. Arithmetic, comparison, conversion, arrays, text and printing
 are calls into the runtime, as in Six - that is where the language's checks
-live - so the IR has no arithmetic of its own. `--ir` prints it.
+live - so the IR has no arithmetic of its own; the optimizer will need some, and that comes before it. `stack` stands for the
+sizes that only the back end knows, of the frames called and of the whole stack: `Lower` makes a constant of each, so
+the IR is the same for every hosted target. Each instruction has the file and line of the statement it is made for, and
+each function and the module name their variables, with type and slot, for the debug information. `--ir` prints it.
 
 **Back ends.** `Lower` lays out each function's frame: eight bytes for every
-slot and every temporary. An emitter writes the text for its target's calling
-convention: the GNU assembler's for x86_64-linux, MASM for x86_64-windows,
-TI's for tms6747. Every instruction works from the frame and back to it; the
+slot, and above the slots as few places as the temporaries can share. One that is used only in its own block gives
+its place back after its last use. An emitter writes the text for its target's calling
+convention: the GNU assembler's for x86_64-linux, clang's for arm64-darwin, MASM for x86_64-windows,
+TI's for tms6747. With `-g` it also notes each change of line, in the assembler's own directive, and where it placed each
+function; the variables are then written after the code, as DWARF for Linux and macOS, as CodeView for GRIDE's masm, and
+for asm6x as its `.dwtag` lines. On Windows every function says how it is unwound, with `-g` or without.
+Every instruction works from the frame and back to it; the
 optimizer of stage 4 is what will keep values in registers.
 
 ## 32. The language against Compiler-Six
@@ -3177,6 +3230,32 @@ Each has its case in `tests/cases`.
 - `int x : {1, 2}` is refused; Six accepts it and then stops without a word
   while generating code (`err_literal_to_scalar`)
 
+These change what a program prints without a word from the compiler, but for the first, which it warns of:
+
+- `n -: 0.5`, where n is an int, is worked out in real and then cut: 6 becomes 5. Six cuts 0.5 to 0 first, and leaves 6
+  (`compound_mixed`)
+- `for t : 0.0 to 0.3 step 0.05` counts seven times, 0.3 included. Six adds the step up, passes the end by a rounding
+  error, and counts six (`loop_real_end`)
+- `a[tick()] +: 1` works the index out once. Six does it twice, and may write another element than it read (`compound_once`)
+- an error in the running program names the line of the statement it is in. Six names that of the last function that
+  returned (`line_after_call`)
+
+### The runtime
+
+Beside Compiler-Six's 107 functions:
+
+| Functions | For |
+|---|---|
+| `shm_enter_frame`, `shm_stack_room` | the stack: a call that would pass its end is refused |
+| `shm_line_back` | the right line after a call |
+| `shm_text_from_char`, `shm_text_kept`, `shm_text_release` | a character as a text; a literal that is only read, made once; and a text made for one reader, given back after it |
+| `shm_array_expect`, `shm_array_like`, `shm_array_match` | the shapes of arrays: omitted entries, and what may replace what |
+| `shm_ref_int`, `shm_ref_real`, `shm_ref_char` | an element passed with `&` |
+| `shm_file_open`, `shm_file_create`, `shm_file_close`, `shm_file_getch`, `shm_file_putch` | files |
+| `shm_lend`, `shm_lend_rows`, `shm_lend_end`, `shm_lend_rows_end`, `shm_foreign_threw` | the bridges to C and C++, in `Bridge.cpp`; eight hidden bytes after every array show a write past its end |
+
+`shm_loop_real_run` is the one that changed: it includes an end that a whole number of steps reaches.
+
 ## 33. Stages
 
 Each stage ends with its exit test and a review before the next begins.
@@ -3192,18 +3271,26 @@ Each stage ends with its exit test and a review before the next begins.
 
 - The search of a folder's other files for a function: `include` says where
   a function comes from, which the search made the compiler guess.
-- arm64-darwin, and debug information.
 
 ## 35. The gate, and the last results
 
 `sh tests/gate.sh <RTS6x> <toolchain>` runs, in order: the ISO C++14 build;
-the same sources through clang;
-the Linux suite (diagnostics, then every sound program built and run); the
+the same sources through clang; what each part includes;
+the suite of the machine it is on, Linux or macOS (diagnostics, then every sound program built and run); the suites of the
+table below; the
 cases and examples through GRIDE's toolchain (run in sim6747, linked for
 Windows); and the compiler itself built for Windows by GRIDE's cpp11, masm and
 link. `tools/gride-toolchain.sh` builds that toolchain from GRIDE's sources.
 On a Windows machine, `python tests/windows.py <package folder>` builds and runs
 every case there.
+
+| Suite | Holds |
+|---|---|
+| `tests/layers.py` | which part of the compiler includes which, [section 30](#30-modules) |
+| `tests/driver.py` | the options, the files written, and the status the compiler ends with |
+| `tests/sizes.py` | the lines and frame bytes of each case, against `tests/sizes.txt`; `--record` keeps new ones |
+| `tests/debug.py` | `-g`, by reading a program's variables under each debugger found; `--debug`, by GRIDE's conversation |
+| `tests/stack.py` | a program that is given less stack than usual stops with a message |
 
 `python tests/files.py <package folder>` builds a program where the user has files of the same name, and checks
 that each is left as it was.
@@ -3211,11 +3298,16 @@ that each is left as it was.
 The gate does not run the tests of the C and C++ interface; `tests/interface.py` does, as in
 [section 29](#29-the-tests-of-the-interface).
 
-The last run on Windows, 26 December 2026, on the source as laid out in [section 30](#30-modules), with cpp11 2.14:
+The last runs, 26 December 2026, with GRIDE's cpp11 2.14:
 
-| Suite | Result |
-|---|---|
-| C and C++ interface, for Windows and the C6747 | 190 passed, 0 failed |
-| Every case on Windows, built and run | 178 passed, 0 failed |
-| Every case and example on the C6747 | Of 177, 65 hold errors and are refused, as on every target; the other 112 are correct in `sim6747` and in `vm6747` |
-| The user's files beside a build, `tests/files.py` | 0 faults |
+| Suite | Where | Result |
+|---|---|---|
+| Every case, built and run | Windows | 182 passed, 0 failed |
+| C and C++ interface, for Windows and the C6747 | Windows | 190 passed, 0 failed |
+| Options, parts, sizes, debugging, stack, the user's files | Windows | 0 faults |
+| Every case, built and run | macOS, arm64 | 181 cases, 0 failed |
+| Every case and example on the C6747 | macOS | Of 181, 51 hold errors and are refused; the other 130 are correct in `sim6747` |
+| C and C++ interface | macOS | 189 passed, 0 failed |
+| Options, parts, sizes, debugging, stack, the user's files | macOS | 0 faults |
+
+Linux was not run: its assembly and debug information were only checked with clang and dwarfdump on macOS.

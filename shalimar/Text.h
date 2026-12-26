@@ -4,11 +4,12 @@
 // ISO C++14.
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace shalimar {
 
-std::string decimal(long value);
+std::string decimal(std::int64_t value);
 
 // A whole value without a fraction, any other with six places.
 std::string number(double value);

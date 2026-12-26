@@ -1,9 +1,9 @@
 # interface.py - 2026-12-25 - G. R. Akhtar
 # Shalimar calling C and C++: python tests/interface.py <package folder> [sim6747] [jobs]
-# The package is as for windows.py, with c90, cpp11, asm6x and lnk6x beside the compiler; on Linux it is this folder
+# The package is as for windows.py, with c90, cpp11, asm6x and lnk6x beside the compiler; on Linux and macOS it is this folder
 # and TOOLCHAIN names the one gride-toolchain.sh made. Everything is built for this machine and for the C6747; what
 # builds is run, the C6747's in sim6747 when that is named.
-#   tests/interface/refused.txt    declarations that must not compile, and what the refusal must say, on Linux where that differs
+#   tests/interface/refused.txt    declarations that must not compile, and what the refusal must say, on Linux and macOS where that differs
 #   tests/interface/*.shm          programs: '// refused: words', or an .expected and '// with: sources'
 #   examples/interface/*.shm       the guide's examples, all of them run
 # Every function has a header of its own name. Where a case has none, one is written that includes the header of
@@ -21,8 +21,8 @@ SIMULATOR = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 JOBS = int(sys.argv[3]) if len(sys.argv) > 3 else 2
 CASES = Path("tests/interface")
 OUT = Path("tests/out")
-LINUX = sys.platform.startswith("linux")
-TARGETS = {"x86_64-linux" if LINUX else "x86_64-windows": ".exe", "tms6747": ".out"}
+HOST = {"win32": "x86_64-windows", "darwin": "arm64-darwin"}.get(sys.platform, "x86_64-linux")
+TARGETS = {HOST: ".exe", "tms6747": ".out"}
 TOOLCHAIN = ["--toolchain=" + os.environ["TOOLCHAIN"]] if "TOOLCHAIN" in os.environ else []
 ENVIRONMENT = dict(os.environ, LC_ALL="C")
 
@@ -40,8 +40,8 @@ def noted(case, word):
     return ""
 
 
-def words_for(target, words, on_linux):
-    return on_linux if on_linux and target == "x86_64-linux" else words
+def words_for(target, words, on_system):
+    return on_system if on_system and target in ("x86_64-linux", "arm64-darwin") else words
 
 
 def give_headers(declaring, sources, written):
@@ -86,18 +86,18 @@ OUT.mkdir(exist_ok=True)
 jobs, written = [], []
 for number, line in enumerate((CASES / "refused.txt").read_text().splitlines(), 1):
     if line and not line.startswith("#"):
-        declaration, words, on_linux = (line.split(" => ") + [""])[:3]
+        declaration, words, on_system = (line.split(" => ") + [""])[:3]
         if not words.endswith(".h"):
             give_headers(declaration, "", written)
         case = CASES / ("refused_%d.shm" % number)
         case.write_text(declaration + "\nfun <> = main() {\n}\n")
         written.append(case)
-        jobs += [(case, target, words_for(target, words, on_linux)) for target in TARGETS]
+        jobs += [(case, target, words_for(target, words, on_system)) for target in TARGETS]
 for case in sorted(CASES.glob("*.shm")) + sorted(Path("examples/interface").glob("*.shm")):
     if case not in written:
         if case.parent == CASES and case.stem != "missing_header":
             give_headers(case.read_text(), noted(case, "with"), written)
-        jobs += [(case, target, words_for(target, noted(case, "refused"), noted(case, "refused on Linux"))) for target in TARGETS]
+        jobs += [(case, target, words_for(target, noted(case, "refused"), noted(case, "refused on Linux and macOS"))) for target in TARGETS]
 jobs = [job for job in jobs if job[2] != "-"]
 
 with ThreadPoolExecutor(JOBS) as pool:

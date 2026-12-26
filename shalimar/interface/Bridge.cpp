@@ -19,16 +19,16 @@ std::string cType(const Type* type) {
 
 // The header has the function's name. Never in quotes: the compiler would look first beside the bridge, where a
 // header of the same name may be another. Between angles it looks first in the declaration's own folder.
-std::string includeLine(const Prototype& f) { return "#include <" + f.name + ".h>\n"; }
+std::string includeLine(const ForeignFunction& f) { return "#include <" + f.name + ".h>\n"; }
 
 const char* const kNamespace = "shalimar_bridge::";
 
-std::string numbered(const char* stem, std::vector<Param>::size_type i) { return stem + decimal(static_cast<long>(i)); }
+std::string numbered(const char* stem, std::vector<Taken>::size_type i) { return stem + decimal(static_cast<std::int64_t>(i)); }
 
 void add(std::string& list, const std::string& item) { list += (list.empty() ? "" : ", ") + item; }
 
 // How a parameter's argument is handed to C or C++: an object that turns into what the function takes.
-std::string viewOf(const Param& input) {
+std::string viewOf(const Taken& input) {
     const std::string type = cType(input.type->scalar());
     const int rank = input.type->rank();
     const auto is = [](bool yes) { return yes ? ", true" : ", false"; };
@@ -47,25 +47,25 @@ struct Crossing {
 };
 
 // An enum passes for an int among templates, and is told from one by a plain call.
-std::string bareOf(const Param& input, const std::string& type, const std::string& variable, const std::string& view, bool cpp) {
+std::string bareOf(const Taken& input, const std::string& type, const std::string& variable, const std::string& view, bool cpp) {
     if (input.type->isArray()) return cpp ? view : "static_cast<" + type + (input.type->rank() == 2 ? " **" : " *") + ">(nullptr)";
     if (input.byReference) return cpp ? variable : "&" + variable;
     return type + "()";
 }
 
 // A count is no argument of the program's: it is read off the array that it counts.
-std::string countOf(const Prototype& f, const std::string& count) {
-    for (std::vector<Param>::size_type i = 0; i < f.taken.size(); ++i)
+std::string countOf(const ForeignFunction& f, const std::string& count) {
+    for (std::vector<Taken>::size_type i = 0; i < f.taken.size(); ++i)
         for (std::vector<std::string>::size_type axis = 0; axis < f.taken[i].counts.size(); ++axis)
             if (f.taken[i].counts[axis] == count)
                 return "shm_array_dim(" + numbered("shm_a", i) + ", " + decimal(static_cast<long>(axis)) + ")";
     return "0";
 }
 
-Crossing crossingOf(const Prototype& f, const std::string& name) {
+Crossing crossingOf(const ForeignFunction& f, const std::string& name) {
     Crossing made;
-    for (std::vector<Param>::size_type i = 0; i < f.taken.size(); ++i) {
-        const Param& input = f.taken[i];
+    for (std::vector<Taken>::size_type i = 0; i < f.taken.size(); ++i) {
+        const Taken& input = f.taken[i];
         const std::string type = cType(input.type->scalar());
         const std::string a = numbered("shm_a", i);
         const std::string p = numbered("shm_p", i);
@@ -102,10 +102,10 @@ struct Ways {
 };
 
 // The ways, with the argument at 'place' given as 'given' instead.
-Ways waysOf(const Prototype& f, std::vector<Param>::size_type place, const std::string& given) {
+Ways waysOf(const ForeignFunction& f, std::vector<Taken>::size_type place, const std::string& given) {
     Ways ways;
-    for (std::vector<Param>::size_type i = 0; i < f.taken.size(); ++i) {
-        const Param& input = f.taken[i];
+    for (std::vector<Taken>::size_type i = 0; i < f.taken.size(); ++i) {
+        const Taken& input = f.taken[i];
         const std::string v = numbered("shm_v", i);
         const bool isLent = input.byReference && f.language == Prototype::Cpp11;
         const bool isNumber = !input.type->isArray() && !input.byReference;
@@ -123,16 +123,16 @@ Ways waysOf(const Prototype& f, std::vector<Param>::size_type place, const std::
 }
 
 struct Test {
-    std::vector<Param>::size_type place;
+    std::vector<Taken>::size_type place;
     std::string given, message;
 };
 
 // Calls that a sound declaration's function refuses.
-std::vector<Test> testsOf(const Prototype& f) {
+std::vector<Test> testsOf(const ForeignFunction& f) {
     const std::string stranger = kNamespace + std::string("Stranger<V0>()");
     std::vector<Test> tests;
-    for (std::vector<Param>::size_type i = 0; i < f.taken.size(); ++i) {
-        const Param& input = f.taken[i];
+    for (std::vector<Taken>::size_type i = 0; i < f.taken.size(); ++i) {
+        const Taken& input = f.taken[i];
         if (!input.byReference)
             tests.push_back(Test{i, stranger, "the function takes anything at all for '" + input.name + "', so nothing can be checked"});
         else if (f.language == Prototype::Cpp11)
@@ -146,7 +146,7 @@ std::vector<Test> testsOf(const Prototype& f) {
 // The type of what a call answers, as a value: an answer by reference is read before what it refers to goes.
 std::string valueOf(const std::string& call) { return "typename std::decay<decltype(" + call + ")>::type"; }
 
-std::string templatesFor(const Prototype& f, const std::string& caller, const std::vector<Test>& tests) {
+std::string templatesFor(const ForeignFunction& f, const std::string& caller, const std::vector<Test>& tests) {
     const Ways ways = waysOf(f, f.taken.size(), "");
     const std::string open = "template <" + ways.types + "> ";
     const std::string rank = std::string(", ") + kNamespace;
@@ -167,7 +167,7 @@ std::string templatesFor(const Prototype& f, const std::string& caller, const st
     return text + "\n";
 }
 
-std::string crossing(const Prototype& f) {
+std::string crossing(const ForeignFunction& f) {
     const std::string name = "\"" + f.name + "\"";
     const Crossing made = crossingOf(f, name);
     const bool viaTemplates = !f.taken.empty();
@@ -204,9 +204,9 @@ std::string crossing(const Prototype& f) {
 
 std::string bridgeSymbol(const std::string& name) { return "shmx_" + name; }
 
-std::vector<Bridge> writeBridges(const Program& program, const Source& source) {
+std::vector<Bridge> writeBridges(const std::vector<ForeignFunction>& functions, const Source& source) {
     std::vector<Bridge> bridges;
-    for (const Prototype& f : program.foreign) {
+    for (const ForeignFunction& f : functions) {
         const SourceLine& line = source.at(f.line);
         const std::string file = source.files[line.file];
         const std::string mark = "#line " + decimal(line.number) + " \"" + Source::leaf(file) + "\"\n";

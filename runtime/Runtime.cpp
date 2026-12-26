@@ -6,6 +6,10 @@
 #endif
 
 #include <cstdio>
+#include <cstring>
+#if !defined(_WIN32) && !defined(__TMS320C6X__)
+#include <sys/resource.h>
+#endif
 
 #include "ShalimarVersion.h"
 
@@ -58,7 +62,31 @@ private:
     int32_t total_ = 0;
 };
 
-// The stack: where it began and how many bytes there are, as the program says when it starts. It grows
+#if defined(_WIN32)
+extern "C" const char __ImageBase[];
+
+// The program's own header has what the linker was asked for.
+size_t stackRoom(size_t) {
+    int32_t header = 0;
+    std::memcpy(&header, __ImageBase + 0x3c, sizeof header);
+    uint64_t reserve = 0;
+    std::memcpy(&reserve, __ImageBase + header + 24 + 72, sizeof reserve);
+    return static_cast<size_t>(reserve);
+}
+#elif defined(SHM_UNLINKED)   // assembly for a simulator to run as it is: no linker has said anything
+size_t stackRoom(size_t expected) { return expected; }
+#elif defined(__TMS320C6X__)
+extern "C" char __TI_STACK_SIZE;   // its address is what the linker was asked for
+
+size_t stackRoom(size_t) { return reinterpret_cast<size_t>(&__TI_STACK_SIZE); }
+#else
+size_t stackRoom(size_t expected) {
+    rlimit limit;
+    return getrlimit(RLIMIT_STACK, &limit) != 0 || limit.rlim_cur == RLIM_INFINITY ? expected : static_cast<size_t>(limit.rlim_cur);
+}
+#endif
+
+// The stack: where it began and how many bytes there are, which is asked of the system or the linker. It grows
 // downwards on every target. A call is refused when what is used, the frame asked for, and a part kept
 // back for the runtime's and the C library's own calls would pass its end.
 class Stack {
@@ -68,10 +96,10 @@ public:
         return instance;
     }
 
-    void begin(int32_t room) {
+    void begin(int32_t expected) {
         char here;
         base_ = reinterpret_cast<size_t>(&here);
-        room_ = room > 0 ? static_cast<size_t>(room) : 0;
+        room_ = stackRoom(static_cast<size_t>(expected));
     }
 
     bool holds(int32_t frame) const {
@@ -122,7 +150,7 @@ void shm_enter_frame(int32_t id, int32_t limit, const char *name, int32_t need) 
     shm::fail(message);
 }
 
-// The first thing a program does: 'room' is the bytes of stack it was linked with, 'start' the frames of
+// The first thing a program does: 'room' is the bytes of stack a program of its target has as a rule, 'start' the frames of
 // the globals' initializer and of main, which are entered before anything can ask.
 void shm_stack_room(int32_t start, int32_t room) {
     shm::Stack::shared().begin(room);

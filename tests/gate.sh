@@ -13,17 +13,23 @@ step "1. ISO C++14 build"
 make clean > /dev/null
 make RTS6X="$RTS6X" > build.log 2>&1 || { tail -20 build.log; stop "the build"; }
 rm -f build.log
-echo "built with ${CXX:-g++} -std=c++14 -pedantic -Wall -Wextra -Werror"
+echo "built with ${CXX:-g++} -std=c++14 -pedantic -Wall -Wextra -Wshadow -Werror"
 
 if command -v clang++ > /dev/null 2>&1; then
     step "2. the same sources through clang"
     includes=$(find shalimar -type d | sed 's/^/-I/' | tr '\n' ' ')
-    clang++ -std=c++14 -pedantic -Wall -Wextra -Werror -fsyntax-only $includes $(find shalimar -name '*.cpp') || stop "clang"
+    clang++ -std=c++14 -pedantic -Wall -Wextra -Wshadow -Werror -fsyntax-only $includes $(find shalimar -name '*.cpp') || stop "clang"
     echo "clean"
 fi
 
+python3 tests/layers.py || stop "the parts and what they include"
+
 step "3. x86_64-linux: diagnostics, then every sound program built and run"
 sh tests/run.sh || stop "the Linux suite"
+python3 tests/driver.py ./shalimar.exe || stop "the command line"
+python3 tests/sizes.py ./shalimar.exe || stop "the code generated is not what was recorded"
+python3 tests/debug.py ./shalimar.exe ${TOOLCHAIN:+"$TOOLCHAIN"} || stop "the debuggers"
+python3 tests/stack.py ./shalimar.exe ${TOOLCHAIN:+"$TOOLCHAIN"} || stop "the stack"
 
 if [ -z "$TOOLCHAIN" ]; then
     echo; echo "GATE PASSED as far as it went: no toolchain folder was given, so the C6747 and Windows steps were not run"

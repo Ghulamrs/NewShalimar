@@ -1,5 +1,6 @@
 # Declarations that must not compile, for either target, each with words that the refusal must hold. A third part is
-# for Linux, where the words are g++'s: '|' between two that will do, '-' where the declaration is sound there.
+# for Linux and macOS, where the words are g++'s or clang's: '|' between two that will do, '-' where the declaration
+# is sound there.
 uses <real> = take_size(n: int) => cannot hold every int
 uses <int> = take_short(n: int) => cannot hold every int
 uses <int> = take_byte(n: int) => cannot hold every int
@@ -10,10 +11,10 @@ uses <int> = n::narrow(a: int) => cannot hold every int
 uses <int> = n::wide(c: int) => cannot be narrowed => -
 uses <int> = n::two(a: int) => ambiguous
 uses <int> = n::which(a: char) => leave a doubt
-uses <int> = take_point(p: int) => no function called 'take_point' => could not convert '0' from 'int' to 'Point'
-uses <int> = take_mood(m: int) => no function called 'take_mood' => invalid conversion from 'int' to 'Mood'
-uses <> = n::put_status(s: int) => no function called 'n::put_status' => invalid conversion from 'int' to 'n::Status'
-uses <int> = n::by_function(f: int) => no function called 'n::by_function' => to 'int (*)(int)' is ambiguous
+uses <int> = take_point(p: int) => no function called 'take_point' => could not convert '0' from 'int' to 'Point'|no matching function for call to 'take_point'
+uses <int> = take_mood(m: int) => no function called 'take_mood' => invalid conversion from 'int' to 'Mood'|no matching function for call to 'take_mood'
+uses <> = n::put_status(s: int) => no function called 'n::put_status' => invalid conversion from 'int' to 'n::Status'|cannot initialize a parameter of type 'Status'
+uses <int> = n::by_function(f: int) => no function called 'n::by_function' => to 'int (*)(int)' is ambiguous|cannot initialize a parameter of type 'int (*)(int)'
 
 uses <int> = take_more(t[]: char) => any number of arguments
 uses <int> = n::pack(a: int) => any number of arguments
@@ -34,37 +35,37 @@ uses <int> = n::an_unsigned() => answer_must_be_int_real_or_char
 uses <int> = n::a_long() => answer_must_be_int_real_or_char
 
 uses <int> = sum(v[]: int, n: int) => say what counts it
-uses <int> = sum(v[n]: real) => no function called 'sum' => cannot convert 'double*' to 'const int*'
+uses <int> = sum(v[n]: real) => no function called 'sum' => cannot convert 'double*' to 'const int*'|no matching function for call to 'sum'
 uses <int> = sum(&v: int, n: int) => the function cannot change it
 uses <> = take_any(v[]: int) => an array is declared where the function takes something else
 uses <int> = write_text(s[]: char) => may write the text
 uses <> = copy_text(t[n]: char, s[]: char) => the function answers something
 uses <> = fill_rows(t[n][]: char, room: int) => may write the rows
 uses <> = swap_rows(m[r][c]: real) => could exchange the rows
-uses <> = n::grow(v[]: real) => no function called 'n::grow' => cannot bind non-const lvalue reference|invalid initialization of non-const reference
-uses <int> = n::braces(v[n]: int) => no function called 'n::braces' => could not convert
-uses <int> = n::text_pointer(s[]: char) => no function called 'n::text_pointer' => cannot bind non-const lvalue reference
+uses <> = n::grow(v[]: real) => no function called 'n::grow' => cannot bind non-const lvalue reference|invalid initialization of non-const reference|cannot bind to a temporary
+uses <int> = n::braces(v[n]: int) => no function called 'n::braces' => could not convert|too many arguments to function call
+uses <int> = n::text_pointer(s[]: char) => no function called 'n::text_pointer' => cannot bind non-const lvalue reference|cannot bind to a temporary
 uses <int> = n::pointer_pointer(v[n]: int) => no function called 'n::pointer_pointer' => too many arguments to function
 
-uses <> = n::by_pointer(&p: int) => no function called 'n::by_pointer' => invalid conversion from 'int' to 'int*'
+uses <> = n::by_pointer(&p: int) => no function called 'n::by_pointer' => invalid conversion from 'int' to 'int*'|cannot initialize a parameter of type 'int *'
 uses <> = n::by_value(&p: int) => the function takes it by value
 uses <> = n::by_const(&p: int) => the function takes it by value
 uses <int> = n::by_move(&p: int) => the function takes it by value
-uses <int> = n::by_long(&v: int) => no function called 'n::by_long' => cannot bind non-const lvalue reference
-uses <> = n::status_by(&s: int) => no function called 'n::status_by' => invalid conversion from 'int' to 'n::Status'
+uses <int> = n::by_long(&v: int) => no function called 'n::by_long' => cannot bind non-const lvalue reference|cannot bind to a value of unrelated type
+uses <> = n::status_by(&s: int) => no function called 'n::status_by' => invalid conversion from 'int' to 'n::Status'|cannot bind to a value of unrelated type
 
 uses <real> = doubled(v[n]: real) => gives a word of C++ another meaning
 uses <real> = say(text[]: char, x: real) => gives a word of C++ another meaning
 uses <int> = falsely(v[]: int, n: int) => gives a word of C++ another meaning
 
 uses <int> = unsaid() => it has () where C90 needs (void)
-uses <int> = nothere(a: int) => 'nothere' was not declared => 'nothere' was not declared in this scope
+uses <int> = nothere(a: int) => 'nothere' was not declared => 'nothere' was not declared in this scope|use of undeclared identifier 'nothere'
 uses <int> = gone(a: int) => gone.h
-uses <int> = next(a: int, b: int) => no function called 'next' => too many arguments to function
+uses <int> = next(a: int, b: int) => no function called 'next' => too many arguments to function|no matching function for call to 'next'
 uses <int> = two_arrays(a[n]: int, b[n]: int) => counts another dimension already
 uses <int> = two_counts(v[n]: int, n: int, n: int) => 'n' names two parameters of 'two_counts'
 uses <int> = sum(v[3]: int, n: int) => Unexpected '3'
-uses <int> = sum(v[k]: int, n: int) => no function called 'sum' => too many arguments to function
+uses <int> = sum(v[k]: int, n: int) => no function called 'sum' => too many arguments to function|no matching function for call to 'sum'
 uses <int> = sum(v[x]: int, x: real) => 'x' is not an int parameter
 uses <real> = plain_call(v[]: real) => plain_call.h
 uses <int> = next(a: int) from C => 'from' must be inside a function

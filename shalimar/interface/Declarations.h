@@ -12,6 +12,20 @@
 
 namespace shalimar {
 
+struct Taken : Param {
+    bool isLiteral = false;   // some call gives a text that no variable holds, to be read only
+    bool isCount = false;     // the n of v[n]: the bridge gives it, not the program
+
+    explicit Taken(const Param& parameter) : Param(parameter) {}
+};
+
+// A declaration, and what the function itself takes: the inputs of a call and their counts.
+struct ForeignFunction : Prototype {
+    std::vector<Taken> taken;
+
+    explicit ForeignFunction(const Prototype& declared) : Prototype(declared) {}
+};
+
 class Declarations {
 public:
     explicit Declarations(Diagnostics& diagnostics) : diag_(diagnostics) {}
@@ -33,6 +47,8 @@ public:
     // After the whole program: one count for all rows is sound only where none of that happens.
     void checkTables();
 
+    const std::vector<ForeignFunction>& functions() const { return functions_; }
+
 private:
     struct Lent {
         int         line;
@@ -40,12 +56,13 @@ private:
     };
 
     Diagnostics&      diag_;
-    Program*          program_ = nullptr;
     std::vector<Lent> lent_;
     bool              isUneven_ = false;
     int               unevenLine_ = 0;
 
-    void checkCounts(Prototype& f);
+    std::vector<ForeignFunction> functions_;
+
+    void checkCounts(Prototype& f, std::vector<Taken>& taken);
 };
 
 }

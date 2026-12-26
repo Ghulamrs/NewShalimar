@@ -8,11 +8,12 @@
 #include "Source.h"
 
 #include <string>
+#include <vector>
 
 namespace shalimar {
 
-// False when the program's own file cannot be read. What is wrong with an
-// include line goes to the diagnostics.
-bool loadSource(const std::string& path, Source& source, Diagnostics& diagnostics);
+// Reads the files named, the program first and its library files after it. Answers the
+// one that cannot be read, or nothing. What is wrong with an include line goes to the diagnostics.
+std::string loadSource(const std::vector<std::string>& paths, Source& source, Diagnostics& diagnostics);
 
 }

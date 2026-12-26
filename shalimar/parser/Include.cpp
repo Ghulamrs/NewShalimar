@@ -4,7 +4,9 @@
 // ISO C++14.
 #include "Include.h"
 #include "Token.h"
+#include "Tools.h"
 
+#include <algorithm>
 #include <fstream>
 #include <map>
 #include <set>
@@ -20,37 +22,40 @@ struct Directive {
     bool        inFunction;
 };
 
-// A path as the names in it spell it: either slash, no "." and no "name/..", so that one file
-// reached two ways is known to be one. Nothing is asked of the disc, and no link is followed.
-std::string plain(const std::string& path) {
-    std::vector<std::string> names;
-    const bool rooted = !path.empty() && (path[0] == '/' || path[0] == '\\');
-    std::string::size_type at = 0;
-    while (at <= path.size()) {
-        std::string::size_type end = path.find_first_of("/\\", at);
-        if (end == std::string::npos) end = path.size();
-        const std::string name = path.substr(at, end - at);
-        at = end + 1;
-        if (name.empty() || name == ".") continue;
-        if (name == ".." && !names.empty() && names.back() != "..") names.pop_back();
-        else if (name != ".." || !rooted) names.push_back(name);
-    }
-    std::string spelled = rooted ? "/" : "";
-    for (std::vector<std::string>::size_type i = 0; i < names.size(); ++i) spelled += (i ? "/" : "") + names[i];
-    return spelled;
-}
-
 class Loader {
 public:
     Loader(Source& source, Diagnostics& diagnostics) : source_(source), diag_(diagnostics) {}
 
-    bool load(const std::string& path) {
+    std::string load(const std::vector<std::string>& paths) {
+        for (const std::string& path : paths) {
+            if (!isFile(path)) return path;
+            named_.emplace(identityOf(path), static_cast<int>(named_.size()));
+        }
+        for (const std::string& path : paths)
+            if (!load(path, 0)) return path;
+        return "";
+    }
+
+private:
+    Source&                    source_;
+    Diagnostics&               diag_;
+    std::map<std::string, int> named_;   // the files of the command line, and their units
+    std::set<std::string>      taken_;
+
+    // A file named on the command line is a unit of its own, even where another includes it.
+    bool load(const std::string& path, int unit) {
         std::string text;
+        if (!isFile(path)) return false;
+        const std::string identity = identityOf(path);
+        if (taken_.count(identity)) return true;
         if (!read(path, text)) return false;
-        taken_.insert(plain(path));
+        taken_.insert(identity);
+        const std::map<std::string, int>::const_iterator named = named_.find(identity);
+        if (named != named_.end()) unit = named->second;
 
         const int file = static_cast<int>(source_.files.size());
         source_.files.push_back(path);
+        source_.units.push_back(unit);
         const std::map<int, Directive> directives = find(text);
 
         int number = 0;
@@ -64,15 +69,10 @@ public:
 
             const std::map<int, Directive>::const_iterator found = directives.find(number);
             const int whole = source_.add(file, number, line, found != directives.end());
-            if (found != directives.end()) include(found->second, path, whole);
+            if (found != directives.end()) include(found->second, path, unit, whole);
         }
         return true;
     }
-
-private:
-    Source&               source_;
-    Diagnostics&          diag_;
-    std::set<std::string> taken_;
 
     static bool read(const std::string& path, std::string& into) {
         std::ifstream in(path.c_str(), std::ios::binary);
@@ -108,24 +108,23 @@ private:
         return directives;
     }
 
-    void include(const Directive& directive, const std::string& from, int line) {
+    void include(const Directive& directive, const std::string& from, int unit, int line) {
         if (directive.inFunction) {
             diag_.error(line, "'include' belongs outside every function");
             return;
         }
         const std::string::size_type slash = from.find_last_of("/\\");
-        const bool rooted = !directive.name.empty() && (directive.name[0] == '/' || directive.name[0] == '\\');
-        const std::string path = slash == std::string::npos || rooted ? directive.name
-                                                                     : from.substr(0, slash + 1) + directive.name;
-        if (taken_.count(plain(path))) return;
-        if (!load(path)) diag_.error(line, directive.col, "cannot read \"" + directive.name + "\"");
+        std::string name = directive.name;
+        std::replace(name.begin(), name.end(), '\\', '/');   // written on Windows, and read anywhere
+        const std::string path = slash == std::string::npos || isRooted(name) ? name : from.substr(0, slash + 1) + name;
+        if (!load(path, unit)) diag_.error(line, directive.col, "cannot read \"" + directive.name + "\"");
     }
 };
 
 }
 
-bool loadSource(const std::string& path, Source& source, Diagnostics& diagnostics) {
-    return Loader(source, diagnostics).load(path);
+std::string loadSource(const std::vector<std::string>& paths, Source& source, Diagnostics& diagnostics) {
+    return Loader(source, diagnostics).load(paths);
 }
 
 }

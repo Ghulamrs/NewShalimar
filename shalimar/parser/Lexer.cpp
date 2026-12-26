@@ -278,9 +278,9 @@ private:
             return true;
         }
 
-        long value = 0;
+        std::int64_t value = 0;
         for (Pos i = 0; i < raw.size(); ++i) {
-            const long digit = raw[i] - '0';
+            const std::int64_t digit = raw[i] - '0';
             if (value > (2147483647L - digit) / 10) return fail("'" + raw + "' is too big for int - add '.'");
             value = value * 10 + digit;
         }
@@ -340,7 +340,7 @@ std::string Token::spelling() const {
     switch (kind) {
     case IntLiteral: {
         std::string digits;
-        long v = intValue;
+        std::int64_t v = intValue;
         do { digits.insert(digits.begin(), static_cast<char>('0' + v % 10)); v /= 10; } while (v != 0);
         return digits;
     }

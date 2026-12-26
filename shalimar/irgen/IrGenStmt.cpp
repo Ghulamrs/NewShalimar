@@ -48,8 +48,8 @@ void IrGen::statement(Stmt& node) {
 // shm_line_back, wherever something of another line has run since: after a call, and before a condition
 // that is tested a second time or stands on a line of its own.
 void IrGen::at(int line, const char* teller) {
-    line_ = line;
     if (source_ && source_->isPrelude) return;
+    line_ = line;
     const SourceLine& origin = lines_->at(line);
     const int unit = constant(origin.file);
     call(teller, IrNone, unit, constant(origin.number));
@@ -61,6 +61,7 @@ void IrGen::block(Block& body) {
 
 void IrGen::declare(Stmt& node) {
     const Symbol& symbol = *node.symbol;
+    if (symbol.isGlobal) describe(symbol, symbol.slot);
     if (!node.type->isArray()) {
         const int initial = node.value ? value(*node.value)
                           : node.type == Type::realType() ? real(0.0) : constant(0);
@@ -145,8 +146,11 @@ void IrGen::fitting(const Expr& node, int given, int array) {
         call("shm_array_match", IrNone, array, given);
         return;
     }
-    for (std::vector<long>::size_type axis = 0; axis < node.lengths.size(); ++axis)
-        if (node.lengths[axis]) call("shm_array_expect", IrNone, array, constant(static_cast<long>(axis)), constant(node.lengths[axis]));
+    for (std::vector<std::int64_t>::size_type axis = 0; axis < node.lengths.size(); ++axis) {
+        if (!node.lengths[axis]) continue;
+        const int which = constant(static_cast<std::int64_t>(axis));
+        call("shm_array_expect", IrNone, array, which, constant(node.lengths[axis]));
+    }
 }
 
 // An element's array and index are worked out once, for the reading and the writing.
@@ -167,7 +171,9 @@ void IrGen::compoundAssign(Stmt& node) {
         const Type* given = node.value->type;
         const Type* wide = given == Type::realType() ? given : type;
         const std::string op = std::string(wide == Type::realType() ? "shm_real_" : "shm_int_") + (node.isAdd ? "add" : "sub");
-        after = convert(call(op, kindOf(wide), convert(before, type, wide), convert(change, given, wide)), wide, type);
+        const int from = convert(before, type, wide);
+        const int by = convert(change, given, wide);
+        after = convert(call(op, kindOf(wide), from, by), wide, type);
     }
 
     if (!type->isArray()) {
@@ -242,10 +248,12 @@ void IrGen::branches(Stmt& node) {
         enter(then);
         block(arm.body);
         emit(IrInst::Br, IrNone).target = done;
+        if (line_ > 0) line_ = arm.line;
         enter(next);
     }
     if (node.hasElse) block(node.body);
     emit(IrInst::Br, IrNone).target = done;
+    if (line_ > 0) line_ = node.line;
     enter(done);
 }
 
@@ -254,6 +262,7 @@ void IrGen::loopBody(Stmt& node, int continueTo, int done) {
     block(node.body);
     loops_.pop_back();
     emit(IrInst::Br, IrNone).target = continueTo;
+    if (line_ > 0) line_ = node.line;
 }
 
 void IrGen::whileLoop(Stmt& node) {

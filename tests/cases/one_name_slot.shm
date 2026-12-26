@@ -1,0 +1,27 @@
+// Variables of one name in separate blocks share a place, as they are never alive together; each still
+// starts afresh, and one of another type has a place of its own.
+fun <> = add(&n: int) {
+  n +: 1
+}
+
+fun <> = main() {
+  for i < 2 {
+    int k
+    add(k)
+    ? i k
+  }
+  for i : 5 to 6 {
+    int k : 40
+    add(k)
+    ? i k
+  }
+  for x : 0.5 to 1.0 step 0.5 {
+    real k : x
+    int v[2]
+    ? k v
+  }
+  if 1 {
+    int v[3] : {1, 2, 3}
+    ? v
+  }
+}

@@ -3,7 +3,7 @@
 # the recorded cases, 'make library' renews the C library's rows from Compiler-Six.
 
 CXX      ?= g++
-CXXFLAGS ?= -std=c++14 -pedantic -Wall -Wextra -Werror -O2
+CXXFLAGS ?= -std=c++14 -pedantic -Wall -Wextra -Wshadow -Werror -O2
 BUILD    := build
 
 # The compiler's own folder, and the five inside it.
@@ -20,17 +20,28 @@ $(BUILD)/shalimar/%.o: shalimar/%.cpp $(HEADERS)
 # The runtime is Compiler-Six's, in C++14 as it is there. The shortest text of a
 # double is RTS6x's, a file outside this project: RTS6X=<path to TI/RTS6x>.
 RTS6X           ?= ../TI/RTS6x
-RUNTIME         := lib/shmrt-x86_64-linux.a
+HOST            := $(if $(filter Darwin,$(shell uname)),arm64-darwin,x86_64-linux)
+RUNTIME         := lib/shmrt-$(HOST).a
+DEBUG_RUNTIME   := lib/shmrt-$(HOST)-debug.a
 RUNTIME_SOURCES := $(addprefix runtime/,Failure.cpp Numbers.cpp Array.cpp Console.cpp Runtime.cpp Borrow.cpp Bridge.cpp) \
                    $(sort $(wildcard runtime/wrappers/*.cpp))
 RUNTIME_OBJECTS := $(patsubst %.cpp,$(BUILD)/%.o,$(RUNTIME_SOURCES)) $(BUILD)/runtime/shortest.o
-RUNTIME_FLAGS   ?= -std=c++14 -Wall -Wextra -Werror -pedantic -O2
+# A product and a sum stay two operations: made one, as arm64 can, they round otherwise than on the other targets.
+RUNTIME_FLAGS   ?= -std=c++14 -Wall -Wextra -Werror -pedantic -O2 -ffp-contract=off
 
-all: shalimar.exe $(RUNTIME)
+# The runtime for --debug: a line can be stopped at.
+DEBUG_FLAGS     := $(filter-out -O2,$(RUNTIME_FLAGS)) -O0 -g -DSHM_DEBUG=1
+DEBUG_OBJECTS   := $(patsubst $(BUILD)/runtime/%,$(BUILD)/debug/%,$(RUNTIME_OBJECTS)) $(BUILD)/debug/Debug.o
+
+all: shalimar.exe $(RUNTIME) $(DEBUG_RUNTIME)
 
 $(RUNTIME): $(RUNTIME_OBJECTS)
 	@mkdir -p $(dir $@)
 	$(AR) rcs $@ $(RUNTIME_OBJECTS)
+
+$(DEBUG_RUNTIME): $(DEBUG_OBJECTS)
+	@mkdir -p $(dir $@)
+	$(AR) rcs $@ $(DEBUG_OBJECTS)
 
 $(BUILD)/runtime/shortest.o: $(RTS6X)/src/stdio/_gride_shortest_double.cpp
 	@mkdir -p $(dir $@)
@@ -40,11 +51,24 @@ $(BUILD)/runtime/%.o: runtime/%.cpp $(wildcard runtime/*.h)
 	@mkdir -p $(dir $@)
 	$(CXX) $(RUNTIME_FLAGS) -c $< -o $@
 
+$(BUILD)/debug/shortest.o: $(BUILD)/runtime/shortest.o
+	@mkdir -p $(dir $@)
+	cp $< $@
+
+$(BUILD)/debug/%.o: runtime/%.cpp $(wildcard runtime/*.h)
+	@mkdir -p $(dir $@)
+	$(CXX) $(DEBUG_FLAGS) -c $< -o $@
+
 shalimar.exe: $(OBJECTS)
 	$(CXX) -o $@ $(OBJECTS)
 
 test: all
+	python3 tests/layers.py
+	python3 tests/sizes.py ./shalimar.exe
 	sh tests/run.sh
+	python3 tests/driver.py ./shalimar.exe
+	python3 tests/debug.py ./shalimar.exe
+	python3 tests/stack.py ./shalimar.exe
 
 # SIX=<path to Compiler-Six>
 library:

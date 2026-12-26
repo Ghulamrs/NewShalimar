@@ -6,6 +6,7 @@
 
 #include "Types.h"
 
+#include <cstdint>
 #include <deque>
 #include <string>
 #include <vector>
@@ -21,7 +22,7 @@ struct Symbol {
     int         slot = 0;   // a global's place among the globals
     bool        isReference = false;
     bool        isConst = false;
-    std::vector<long> extents;   // an array's declared sizes, 0 for one only the running program knows
+    std::vector<std::int64_t> extents;   // an array's declared sizes, 0 for one only the running program knows
     Symbol(const std::string& symbolName, const Type* symbolType)
         : name(symbolName), type(symbolType) {}
 };
@@ -34,14 +35,15 @@ struct Expr {
     Kind               kind;
     int                line;
     const Type*        type = nullptr;    // set by the parser on a Convert, by Sema elsewhere; 0 for no value
-    long               intValue = 0;
+    std::int64_t       intValue = 0;
     double             realValue = 0.0;
+    int                depth = 1;         // of the tree that it is the root of
     std::string        text;              // a literal's text, a variable's or callee's name, "row" "col" "dim"
     Op                 op = Add;
     Expr*              left = nullptr;    // also: the base of Index and Dim, the operand of Convert and Precision
     Expr*              right = nullptr;   // also: the index of Index, the axis of Dim
     std::vector<Expr*> items;             // the elements of an ArrayLit, the arguments of a Call
-    std::vector<long>  lengths;           // ArrayLit: its size in each dimension, where the array's own is not known here
+    std::vector<std::int64_t> lengths;    // ArrayLit: its size in each dimension, where the array's own is not known here
     bool               isUnproven = false;    // an array whose size is compared with another's as the program runs
 
     const Symbol*      symbol = nullptr;      // Var: the variable, unless it is one of pi and e
@@ -102,8 +104,6 @@ struct Param {
     const Type* type = nullptr;
     bool        byReference = false;
     std::vector<std::string> counts;   // v[n]: real - what counts each dimension, or empty
-    bool        isLiteral = false;     // some call gives a text that no variable holds, to be read only
-    bool        isCount = false;       // the n of v[n]: the bridge gives it, not the program
 };
 
 struct Prototype {
@@ -113,7 +113,6 @@ struct Prototype {
     int                      line = 0;
     std::vector<const Type*> outputs;
     std::vector<Param>       inputs;            // what a call gives
-    std::vector<Param>       taken;             // what a bridged function takes: the inputs and their counts
     bool                     isForeign = false;
     Language                 language = None;   // None: the runtime's own library
     std::string              foreignName;       // geo::area, which the program calls area
@@ -126,6 +125,7 @@ struct Function {
     Block                      body;
     std::vector<const Symbol*> params;   // one for each input, set by Sema
     int                        id = 0;   // its place in the program
+    int                        end = 0;  // the line its last brace is on
     bool                       isCalled = false;
     bool                       isRejected = false;
     bool                       isPrelude = false;   // the compiler's own, and for files: left out where there are none

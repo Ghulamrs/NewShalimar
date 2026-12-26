@@ -8,6 +8,7 @@
    RTS6x beside it, as c90 and cpp11 do, unless SHALIMAR_TI or SHALIMAR_TILIB names TI's; its usage says shalimar,
    .shl and "the Shalimar language compiler", as --version does. The runtime is unchanged and numbered with it. */
 /* 1.6 (2026-12-16): GRIDE's 1.4, above, brought onto this repository's 1.5 - GRIDE numbers it 1.4, so it is 1.6 here. */
-#define SHALIMAR_VERSION "1.6"
+/* 2.0 (2026-12-26): NewShalimar's compiler, and the runtime with what it added for the language that this one compiles. */
+#define SHALIMAR_VERSION "2.0"
 
 #endif

@@ -1,5 +1,5 @@
 // Source.cpp - 2026-12-23 - G. R. Akhtar
-// The text of a program: its own file and every file it includes, as one run
+// The text of a program: its files and every file they include, as one run
 // of lines, each remembering the file it came from and its number there.
 // ISO C++14.
 #include "Source.h"

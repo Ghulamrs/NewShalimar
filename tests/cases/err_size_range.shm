@@ -1,0 +1,8 @@
+// A size worked out here is held to the range of int, as it would be when the program runs.
+int huge[2000000000 * 2000000000 * 2000000000]
+
+fun <> = main() {
+  int twice[2000000000 * 2]
+  int all[2147483646 + 1]
+  ? twice.row all.row
+}

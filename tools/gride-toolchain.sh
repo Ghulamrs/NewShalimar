@@ -5,8 +5,8 @@
 #
 #   <out>/bin                  cpp11 c90 masm link asm6x lnk6x ar6x sim6747 vm6747
 #   <out>/include              cpp11's and c90's headers
-#   <out>/lib/tms6747          rts6x.lib, shmrt6x.lib, and shmrt/ (the runtime's assembly, for vm6747)
-#   <out>/lib/x86_64-windows   grtstart grtcompat grtcxx grtc grtwin kernel32 shmrt (.lib)
+#   <out>/lib/tms6747          rts6x.lib, shmrt6x.lib, shmrt6xd.lib, and shmrt/ (the runtime's assembly, for vm6747)
+#   <out>/lib/x86_64-windows   grtstart grtcompat grtcxx grtc grtwin kernel32 shmrt shmrtd (.lib)
 #
 # The steps are those of GRIDE's own build (toolchain/msbuild/Toolchain.targets),
 # with the host's C++ compiler in place of Visual Studio's.
@@ -99,14 +99,26 @@ done
 rm -f "$C6X/rts6x.lib"
 "$OUT/bin/ar6x" -r "$C6X/rts6x.lib" "@$WORK/rts6x.members"
 
-echo "building shmrt6x.lib"
-rm -rf "$WORK/shmrt6x" "$C6X/shmrt"; mkdir -p "$WORK/shmrt6x" "$C6X/shmrt"
-ls "$RUNTIME"/Failure.cpp "$RUNTIME"/Numbers.cpp "$RUNTIME"/Array.cpp "$RUNTIME"/Console.cpp "$RUNTIME"/Runtime.cpp \
-   "$RUNTIME"/Borrow.cpp "$RUNTIME"/Bridge.cpp "$RUNTIME"/wrappers/*.cpp | each c6x-object {} "-O2" "$WORK/shmrt6x"
+shalimar_runtime() {
+    ls "$RUNTIME"/Failure.cpp "$RUNTIME"/Numbers.cpp "$RUNTIME"/Array.cpp "$RUNTIME"/Console.cpp "$RUNTIME"/Runtime.cpp \
+       "$RUNTIME"/Borrow.cpp "$RUNTIME"/Bridge.cpp "$RUNTIME"/wrappers/*.cpp
+}
+# For --debug: the same, and the part that stops at a line.
+STOPPING="-O0 -g -DSHM_DEBUG=1"
+
+c6x_runtime() {    # <name> <flags>, the sources on standard input
+    echo "building $1.lib"
+    rm -rf "$WORK/$1"; mkdir -p "$WORK/$1"
+    each c6x-object {} "$2" "$WORK/$1"
+    ls "$WORK/$1"/*.obj > "$WORK/$1.members"
+    rm -f "$C6X/$1.lib"
+    "$OUT/bin/ar6x" -r "$C6X/$1.lib" "@$WORK/$1.members"
+}
+shalimar_runtime | c6x_runtime shmrt6x "-O2"
+{ shalimar_runtime; ls "$RUNTIME/Debug.cpp"; } | c6x_runtime shmrt6xd "$STOPPING"
+rm -rf "$C6X/shmrt"; mkdir -p "$C6X/shmrt"
 cp "$WORK/shmrt6x"/*.s "$C6X/shmrt/"
-ls "$WORK/shmrt6x"/*.obj > "$WORK/shmrt6x.members"
-rm -f "$C6X/shmrt6x.lib"
-"$OUT/bin/ar6x" -r "$C6X/shmrt6x.lib" "@$WORK/shmrt6x.members"
+"$OUT/bin/cpp11" -S -arch tms6747 -nologo -O2 -DSHM_UNLINKED=1 "$RUNTIME/Runtime.cpp" -o "$C6X/shmrt/Runtime.s"
 
 # ---- the Windows libraries ----
 RT="$TC/Windows/RT"
@@ -143,8 +155,8 @@ under "$RT/compat" | library grtcompat "$GRT"
 { listed "$RT/rts6x-c.sources";   under "$RT/c";   } | library grtc   "$GRT"
 under "$RT/win"    | library grtwin    "$GRT"
 "$OUT/bin/link" /LIB "/DEF:$RT/kernel32.def" "/OUT:$WIN/kernel32.lib"
-ls "$RUNTIME"/Failure.cpp "$RUNTIME"/Numbers.cpp "$RUNTIME"/Array.cpp "$RUNTIME"/Console.cpp "$RUNTIME"/Runtime.cpp \
-   "$RUNTIME"/Borrow.cpp "$RUNTIME"/Bridge.cpp "$RUNTIME"/wrappers/*.cpp | library shmrt "-O2 -g -I$RUNTIME"
+shalimar_runtime | library shmrt "-O2 -g -I$RUNTIME"
+{ shalimar_runtime; ls "$RUNTIME/Debug.cpp"; } | library shmrtd "$STOPPING -I$RUNTIME"
 
 rm -rf "$WORK"
 echo "GRIDE's toolchain is in $OUT"

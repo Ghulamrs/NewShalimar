@@ -21,6 +21,10 @@ for folder in $FOLDERS; do
     done
 done
 
+# cpp11 2.14 lets the linker merge the destructors of two files' classes of one name, though each is in an unnamed namespace.
+SHARED=$(cat "$WORK"/*.asm | tr -d '\r' | grep '^PUBLIC.*_GLOBAL__N_1' | sort | uniq -d)
+[ -z "$SHARED" ] || { echo "build-windows.sh: classes of one name in two files: $SHARED" >&2; exit 1; }
+
 LIB="$TOOLCHAIN/lib/x86_64-windows"
 "$TOOLCHAIN/bin/link" /nologo /subsystem:console /stack:8388608 "/out:$OUT/shalimar.exe" "$WORK"/*.obj \
     "$LIB/grtstart.lib" "$LIB/grtcompat.lib" "$LIB/grtcxx.lib" "$LIB/grtc.lib" "$LIB/grtwin.lib" "$LIB/kernel32.lib"

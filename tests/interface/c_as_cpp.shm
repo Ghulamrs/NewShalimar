@@ -6,4 +6,4 @@ uses <int> = ::only_c(a: int)
 fun <> = main() {
   ? only_c(1)
 }
-// refused on Linux: undefined reference to `only_c
+// refused on Linux and macOS: undefined reference to `only_c|"only_c

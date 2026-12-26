@@ -5,4 +5,4 @@ uses <int> = nowhere(a: int)
 fun <> = main() {
   ? nowhere(1)
 }
-// refused on Linux: missing_header.shm:3:10: fatal error: nowhere.h
+// refused on Linux and macOS: missing_header.shm:3:10: fatal error: nowhere.h|missing_header.shm:3:10: fatal error: 'nowhere.h'

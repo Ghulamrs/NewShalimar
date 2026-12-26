@@ -1,0 +1,24 @@
+include "far.shm"
+int g : 4
+real grid[2][3]
+fun <int> = twice(n: int, &k: int, v[]: real) {
+  int t : 2 * n
+  real x : 1.5
+  k : t
+  v[0] : x
+  return t
+}
+fun <> = main() {
+  int m : 1
+  real w[3]
+  char s[8] : "ab"
+  for i < 3 {
+    w[i] : i + g
+  }
+  grid[1][2] : 7.5
+  if g > 3 {
+    m : twice(m, m, w)
+  }
+  ? m s w
+  far(m)
+}

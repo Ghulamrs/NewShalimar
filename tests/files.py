@@ -1,7 +1,7 @@
 # files.py - 2026-12-26 - G. R. Akhtar
 # A build leaves the user's files alone: python tests/files.py <package folder>
 # The package is as for interface.py. A program that calls C is built for this machine and for the C6747 at once,
-# in a folder where the user keeps files of the same name. They must stay as they were, nothing may be added but
+# in a folder with a trying name, where the user keeps files of the same name. They must stay as they were, nothing may be added but
 # the program and the linker's map, and the temporary folder must be left empty - also when the build is refused.
 import os
 import shutil
@@ -11,9 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = Path(sys.argv[1]).resolve()
-FOLDER = ROOT / "tests" / "out" / "users files"
+FOLDER = ROOT / "tests" / "out" / "users 50%PATH%x files"
 TEMPORARY = ROOT / "tests" / "out" / "temporary"
-TARGETS = {"x86_64-windows" if os.name == "nt" else "x86_64-linux": "prog.exe", "tms6747": "prog.out"}
+TARGETS = {{"win32": "x86_64-windows", "darwin": "arm64-darwin"}.get(sys.platform, "x86_64-linux"): "prog.exe", "tms6747": "prog.out"}
 TOOLCHAIN = ["--toolchain=" + os.environ["TOOLCHAIN"]] if "TOOLCHAIN" in os.environ else []
 SOURCES = {
     "prog.shm": "uses <int> = twice(n: int)\nfun <> = main() {\n  ? twice(21)\n}\n",
@@ -27,7 +27,8 @@ ENDINGS = ["asm", "s", "obj", "o", "c", "cpp", "exe.lnk.cmd", "out.lnk.cmd"] + [
 
 
 def build(source, target, output):
-    return subprocess.Popen([str(PACKAGE / "shalimar.exe"), "--target=" + target, *TOOLCHAIN, source, "--with=twice.c", "-o", output],
+    return subprocess.Popen([str(PACKAGE / "shalimar.exe"), "--target=" + target, *TOOLCHAIN, str(FOLDER / source),
+                             "--with=" + str(FOLDER / "twice.c"), "-o", str(FOLDER / output)],
                             cwd=str(FOLDER), env=dict(os.environ, TEMP=str(TEMPORARY), TMP=str(TEMPORARY), TMPDIR=str(TEMPORARY)),
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 

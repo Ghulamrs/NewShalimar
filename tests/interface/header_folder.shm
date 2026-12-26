@@ -5,4 +5,4 @@ include "sub/part.shm"
 fun <> = main() {
   ? g(5)
 }
-// refused on Linux: to 'const char*' is ambiguous
+// refused on Linux and macOS: to 'const char*' is ambiguous|no matching function for call to 'g'

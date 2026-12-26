@@ -7,6 +7,8 @@
 #include "Text.h"
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace shalimar {
 
@@ -61,12 +63,12 @@ void Sema::checkCondition(Expr* condition) {
 // char page[][] : { "...", "..." }   a row for each string, wide enough for the longest and its end
 void Sema::sizeFromText(Stmt& node) {
     const bool isTable = node.type == Type::charType() && node.items.size() == 2 && node.value && node.value->kind == Expr::ArrayLit;
-    long sizes[2] = {0, 1};
+    std::int64_t sizes[2] = {0, 1};
     if (isTable) {
         for (const Expr* row : node.value->items) {
             if (row->kind != Expr::StrLit) { sizes[0] = 0; break; }
             ++sizes[0];
-            sizes[1] = std::max(sizes[1], static_cast<long>(row->text.size()) + 1);
+            sizes[1] = std::max(sizes[1], static_cast<std::int64_t>(row->text.size()) + 1);
         }
     }
     bool isMissing = false;
@@ -92,13 +94,16 @@ void Sema::checkDeclare(Stmt& node) {
     sizeFromText(node);
     for (std::vector<Expr*>::size_type i = 0; i < node.items.size(); ++i) node.type = Type::arrayOf(node.type);
 
-    std::vector<long> extents;
+    std::vector<std::int64_t> extents;
     for (Expr* extent : node.items) {
         const Type* given = typeOf(extent);
         if (given && given != Type::intType()) error(name + ": size must be int, not " + given->spelling());
         double size = 0.0;
-        if (constantNumber(*extent, size) && size < 1) error(name + ": size must be 1 or more, got " + number(size));
-        extents.push_back(size < 1 ? 0 : static_cast<long>(size));
+        const bool isConstant = constantNumber(*extent, size);
+        const bool isTooLarge = isConstant && !(size <= std::numeric_limits<std::int32_t>::max());
+        if (isConstant && size < 1) error(name + ": size must be 1 or more, got " + number(size));
+        if (isTooLarge) error(name + ": size is past the range of int");
+        extents.push_back(size < 1 || isTooLarge ? 0 : static_cast<std::int64_t>(size));
     }
 
     const bool isRead = isReadAll(node.value);
@@ -118,7 +123,7 @@ void Sema::checkDeclare(Stmt& node) {
     symbol->extents = extents;
     node.symbol = symbol;
     if (isRead) checkReadAll(node, symbol);
-    if (hidesGlobal) diag_.warning(line_, name + " hides a global");
+    if (hidesGlobal) warning(name + " hides a global");
 }
 
 // name : value creates the name where it is new; a[i] : value never does.
@@ -135,7 +140,7 @@ void Sema::checkReadAll(Stmt& node, const Symbol* table) {
         return;
     }
     if (node.value->items.size() != 1) {
-        error("'readall' takes 1, got " + decimal(static_cast<long>(node.value->items.size())));
+        error("'readall' takes 1, got " + decimal(static_cast<std::int64_t>(node.value->items.size())));
         return;
     }
     Expr* argument = arena_.expr(Expr::Var, node.line);
@@ -162,13 +167,13 @@ void Sema::checkAssign(Stmt& node) {
     }
     const bool literal = node.value->kind == Expr::ArrayLit;
     const Type* value = nullptr;
-    std::vector<long> made;
+    std::vector<std::int64_t> made;
     if (literal && existing && existing->type->isArray()) {
         value = existing->type;
         coerceLiteral(*node.value, value);
         if (isMatrix(value)) {
             const bool isKnown = !existing->extents.empty();
-            checkShape(*node.value, isKnown ? existing->extents : std::vector<long>(static_cast<std::vector<long>::size_type>(value->rank()), 0));
+            checkShape(*node.value, isKnown ? existing->extents : std::vector<std::int64_t>(static_cast<std::vector<std::int64_t>::size_type>(value->rank()), 0));
         }
     } else if (literal) {
         const int before = diag_.errorCount();
@@ -243,6 +248,10 @@ void Sema::checkCompoundAssign(Stmt& node) {
         coerce(node.value, target);
     }
     // A number keeps its own type: n +: x is n : n + x, worked out in the wider of the two.
+    double given = 0;
+    const bool isWhole = constantNumber(*node.value, given) && given == std::floor(given);
+    if (target == Type::intType() && value == Type::realType() && !isWhole)
+        warning(std::string("'") + (node.isAdd ? "+:" : "-:") + "' works in real here, and the int keeps only the whole part of the result");
 }
 
 // <q, r> : divide(a, b) - each name takes one output, and is created where it is new.
@@ -257,7 +266,7 @@ void Sema::checkMultiAssign(Stmt& node) {
 
     if (node.names.size() != outputs.size()) {
         error("'" + call.text + "' returns " + decimal(static_cast<long>(outputs.size())) + ", not " +
-              decimal(static_cast<long>(node.names.size())));
+              decimal(static_cast<std::int64_t>(node.names.size())));
         return;
     }
     for (std::vector<std::string>::size_type i = 0; i < node.names.size(); ++i) {
@@ -281,7 +290,7 @@ void Sema::checkReturn(Stmt& node) {
     const Prototype& proto = function_->proto;
     if (node.items.size() != proto.outputs.size())
         error("'" + proto.name + "' returns " + decimal(static_cast<long>(proto.outputs.size())) + " values, not " +
-              decimal(static_cast<long>(node.items.size())));
+              decimal(static_cast<std::int64_t>(node.items.size())));
 
     for (std::vector<Expr*>::size_type i = 0; i < node.items.size(); ++i) {
         typeOf(node.items[i]);
@@ -328,7 +337,7 @@ void Sema::warnIfLoopNeverRuns(Stmt& node) {
     if (!constantNumber(*node.start, start) || !constantNumber(*node.end, end)) return;
     if (node.step && !constantNumber(*node.step, step)) return;
     if (step == 0 || (step > 0 ? start <= end : start >= end)) return;
-    diag_.warning(line_, "Loop never runs: '" + node.name + "' starts at " + number(start) + " and step " +
+    warning("Loop never runs: '" + node.name + "' starts at " + number(start) + " and step " +
                          number(step) + " moves away from " + number(end));
 }
 

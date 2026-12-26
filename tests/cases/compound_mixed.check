@@ -1,0 +1,18 @@
+tests/cases/compound_mixed.shm:5:1: warning: '+:' works in real here, and the int keeps only the whole part of the result
+      n +: 0.5
+    ^
+tests/cases/compound_mixed.shm:11:1: warning: '-:' works in real here, and the int keeps only the whole part of the result
+      p -: 0.5
+    ^
+tests/cases/compound_mixed.shm:17:1: warning: '+:' works in real here, and the int keeps only the whole part of the result
+      v[0] +: 0.5
+    ^
+tests/cases/compound_mixed.shm:18:1: warning: '-:' works in real here, and the int keeps only the whole part of the result
+      v[1] -: 0.5
+    ^
+tests/cases/compound_mixed.shm:27:1: warning: '+:' works in real here, and the int keeps only the whole part of the result
+      k +: 2.9
+    ^
+tests/cases/compound_mixed.shm:32:1: warning: '-:' works in real here, and the int keeps only the whole part of the result
+      big -: 0.5
+    ^

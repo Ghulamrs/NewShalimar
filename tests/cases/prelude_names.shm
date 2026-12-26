@@ -1,0 +1,12 @@
+// A program's globals may have the names that readall and writeall use for
+// themselves; nothing is said of lines that the program does not have.
+uses readall, writeall
+
+int n : 3
+int row : 2
+int part : 1
+int j : 0
+
+fun <> = main() {
+  ? n row part j
+}

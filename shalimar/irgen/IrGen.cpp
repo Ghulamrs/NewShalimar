@@ -6,6 +6,14 @@
 
 namespace shalimar {
 
+IrType typeOf(const Type* type) {
+    IrType made;
+    const Type* const scalar = type->scalar();
+    made.scalar = scalar == Type::intType() ? IrType::Int : scalar == Type::realType() ? IrType::Real : IrType::Char;
+    made.rank = type->rank();
+    return made;
+}
+
 IrKind kindOf(const Type* type) {
     if (type && type->isArray()) return IrPtr;
     return type == Type::realType() ? IrF64 : IrI32;
@@ -15,31 +23,31 @@ std::string symbolOf(const std::string& function) {
     return function == "main" ? "shm_user_main" : "shmf_" + function;
 }
 
-IrGen::IrGen()
-    
-      {}
+IrGen::IrGen(const Target& target) : isHosted_(target.isHosted) {}
 
 void IrGen::run(Program& program, const Source& source, IrModule& module) {
     lines_ = &source;
     module_ = &module;
     module.source = source.files[0];
+    module.files = source.files;
     module.globalCount = program.globalCount;
 
     nameFiles();
     findInitializerReach(program);
     initializer(program);
-    for (Function* source : program.functions)
-        if (!c6747_ || !source->isPrelude) function(*source);
+    for (Function* each : program.functions)
+        if (isHosted_ || !each->isPrelude) function(*each);
 }
 
 // The runtime names the file and the line in what it reports while the program runs.
 void IrGen::nameFiles() {
+    line_ = 0;
     begin("shm_name_files");
-    // First of all, the runtime learns how much stack there is and how much the start needs: tellFrames
-    // writes both numbers, which only the back end knows.
-    call("shm_stack_room", IrNone, constant(0), constant(0));
+    // First of all, the runtime learns how much the start needs of the stack, and how much there is.
+    const int needed = stack(IrInst::Start);
+    call("shm_stack_room", IrNone, needed, stack(IrInst::Given));
     for (std::vector<std::string>::size_type i = 0; i < lines_->files.size(); ++i) {
-        const int unit = constant(static_cast<long>(i));
+        const int unit = constant(static_cast<std::int64_t>(i));
         call("shm_name_file", IrNone, unit, bytes(Source::leaf(lines_->files[i])));
     }
     emit(IrInst::Ret, IrNone);
@@ -65,6 +73,7 @@ void IrGen::begin(const std::string& name) {
     fn_->blocks.emplace_back();
     block_ = 0;
     slots_.clear();
+    named_.clear();
     loops_.clear();
     resultSlot_ = -1;
     outBase_ = -1;
@@ -73,6 +82,7 @@ void IrGen::begin(const std::string& name) {
 void IrGen::initializer(const Program& program) {
     source_ = nullptr;
     checksGlobals_ = true;
+    line_ = 0;
     begin("shm_init_globals");
     for (Stmt* global : program.globals) statement(*global);
     emit(IrInst::Ret, IrNone);
@@ -82,11 +92,20 @@ void IrGen::function(const Function& function) {
     const Prototype& proto = function.proto;
     source_ = &function;
     checksGlobals_ = initializerReaches_.count(proto.name) > 0;
+    line_ = function.isPrelude ? 0 : proto.line;
     begin(symbolOf(proto.name));
+    if (line_ > 0) {
+        fn_->sourceName = proto.name;
+        fn_->file = lines_->at(line_).file;
+        fn_->line = lines_->at(line_).number;
+        if (proto.outputs.size() == 1) fn_->returns = typeOf(proto.outputs[0]);
+    }
 
     for (std::vector<Param>::size_type i = 0; i < proto.inputs.size(); ++i) {
         const Param& parameter = proto.inputs[i];
-        slots_[function.params[i]] = slot(parameter.byReference ? IrPtr : kindOf(parameter.type));
+        const int place = slot(parameter.byReference ? IrPtr : kindOf(parameter.type));
+        slots_[function.params[i]] = place;
+        describe(*function.params[i], place);
     }
     if (proto.outputs.size() > 1) {
         outBase_ = slot(IrPtr, static_cast<int>(proto.outputs.size()));
@@ -97,18 +116,18 @@ void IrGen::function(const Function& function) {
     if (fn_->result != IrNone) resultSlot_ = slot(fn_->result);
 
     // The runtime counts the calls in progress and stops a recursion that is too deep, or one that
-    // the stack has no room for: the last number is the largest frame this function calls for, which
-    // tellFrames writes.
+    // the stack has no room for: the last number is the largest frame this function calls for.
     const int limit = 256 / (static_cast<int>(proto.inputs.size()) + 1);
     std::vector<int> entering;
     entering.push_back(constant(function.id));
     entering.push_back(constant(limit < 1 ? 1 : limit));
     entering.push_back(bytes(proto.name));
-    entering.push_back(constant(0));
+    entering.push_back(stack(IrInst::Called));
     call("shm_enter_frame", IrNone, entering);
 
     exit_ = newBlock();
     for (Stmt* each : function.body) statement(*each);
+    if (line_ > 0) line_ = function.end;
     emit(IrInst::Br, IrNone).target = exit_;
 
     enter(exit_);
@@ -140,10 +159,15 @@ void IrGen::enter(int block) { block_ = block; }
 
 IrInst& IrGen::emit(IrInst::Op op, IrKind kind) {
     fn_->blocks[block_].emplace_back(op, kind);
-    return fn_->blocks[block_].back();
+    IrInst& inst = fn_->blocks[block_].back();
+    if (line_ > 0) {
+        inst.file = lines_->at(line_).file;
+        inst.line = lines_->at(line_).number;
+    }
+    return inst;
 }
 
-int IrGen::define(IrInst::Op op, IrKind kind, long value) {
+int IrGen::define(IrInst::Op op, IrKind kind, std::int64_t value) {
     const int made = temp(kind);
     IrInst& inst = emit(op, kind);
     inst.dst = made;
@@ -172,7 +196,7 @@ int IrGen::real(double value) {
 
 int IrGen::bytes(const std::string& text) {
     module_->bytes.push_back(text);
-    return define(IrInst::Bytes, IrPtr, static_cast<long>(module_->bytes.size()) - 1);
+    return define(IrInst::Bytes, IrPtr, static_cast<std::int64_t>(module_->bytes.size()) - 1);
 }
 
 void IrGen::storeLocal(IrKind kind, int slot, int value) {
@@ -213,10 +237,26 @@ int IrGen::call(const std::string& name, IrKind kind, int a, int b, int c) {
 
 // ---- variables ----
 
+// Two variables of one name are never alive together, so they share a slot, which is then the name's.
 int IrGen::slotOf(const Symbol& symbol) {
     auto found = slots_.find(&symbol);
     if (found != slots_.end()) return found->second;
-    return slots_[&symbol] = slot(kindOf(symbol.type));
+    const auto named = named_.find(std::make_pair(symbol.name, symbol.type));
+    if (named != named_.end()) return slots_[&symbol] = named->second;
+
+    const int made = slot(kindOf(symbol.type));
+    describe(symbol, made);
+    return slots_[&symbol] = named_[std::make_pair(symbol.name, symbol.type)] = made;
+}
+
+void IrGen::describe(const Symbol& symbol, int slot) {
+    if (source_ && source_->isPrelude) return;
+    IrVariable variable;
+    variable.name = symbol.name;
+    variable.type = typeOf(symbol.type);
+    variable.slot = slot;
+    variable.isReference = symbol.isReference;
+    (symbol.isGlobal ? module_->globals : fn_->variables).push_back(variable);
 }
 
 int IrGen::read(const Symbol& symbol) {
@@ -231,7 +271,10 @@ int IrGen::read(const Symbol& symbol) {
 // for one that is itself by reference, the place it was given.
 int IrGen::reference(const Symbol& symbol) {
     if (symbol.isGlobal) {
-        if (checksGlobals_) call("shm_globals_ready", IrNone, constant(symbol.slot), bytes(symbol.name));
+        if (checksGlobals_) {
+            const int place = constant(symbol.slot);
+            call("shm_globals_ready", IrNone, place, bytes(symbol.name));
+        }
         return define(IrInst::AddrGlobal, IrPtr, symbol.slot);
     }
     return symbol.isReference ? loadLocal(IrPtr, slotOf(symbol)) : addressOf(slotOf(symbol));

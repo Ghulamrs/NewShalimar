@@ -26,6 +26,7 @@ private:
     Pos                       at_ = 0;
     bool                      failed_ = false;
     int                       loopDepth_ = 0;
+    int                       nesting_ = 0;    // brackets, blocks and signs open around the current token
 
     const Token& peek(Pos ahead = 0) const;
     bool         at(Token::Kind kind) const { return peek().kind == kind; }
@@ -79,11 +80,14 @@ private:
     Expr* parseBinary(int level);
     Expr* parsePower();
     Expr* parsePrimary();
+    Expr* parseNested();
     Expr* parsePostfix(Expr* base);
     Expr* parseIndexes(Expr* base);
 
+    bool  nests();
+    Expr* whole(Expr* node);
     Expr* binary(Expr::Op op, Expr* left, Expr* right);
-    Expr* intLiteral(long value, int line);
+    Expr* intLiteral(std::int64_t value, int line);
 };
 
 }

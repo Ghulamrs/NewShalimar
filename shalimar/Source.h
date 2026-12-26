@@ -1,5 +1,5 @@
 // Source.h - 2026-12-23 - G. R. Akhtar
-// The text of a program: its own file and every file it includes, as one run
+// The text of a program: its files and every file they include, as one run
 // of lines, each remembering the file it came from and its number there.
 // ISO C++14.
 #pragma once
@@ -18,6 +18,7 @@ struct SourceLine {
 
 struct Source {
     std::vector<std::string> files;   // files[0] is the program's own
+    std::vector<int>         units;   // for each file: 0 for the program and what it includes, n for the nth library file
     std::vector<SourceLine>  lines;   // lines[n - 1] is line n of the whole
 
     // Adds a line and answers its number in the whole.

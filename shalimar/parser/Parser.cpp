@@ -5,7 +5,17 @@
 #include "Parser.h"
 #include "Text.h"
 
+#include <algorithm>
+
 namespace shalimar {
+
+namespace {
+
+// Every phase after this one goes down the tree by recursion, so how deep it may be is settled here.
+const int kMostNested = 256;
+const int kDeepestTree = 2000;
+
+}
 
 Parser::Parser(const std::vector<Token>& tokens, Diagnostics& diagnostics, Arena& arena)
     : tokens_(tokens), diag_(diagnostics), arena_(arena) {}
@@ -84,6 +94,12 @@ bool Parser::expectClose(Token::Kind kind, const Token& open) {
         fail("expected '" + closing + "' to close the '" + opening + "' at " + where +
              ", found '" + peek().spelling() + "'");
     }
+    return false;
+}
+
+bool Parser::nests() {
+    if (++nesting_ <= kMostNested) return true;
+    fail("Nested more than " + decimal(kMostNested) + " deep");
     return false;
 }
 
@@ -216,17 +232,20 @@ Function* Parser::parseFunction() {
     function->proto.line = advance().line;
     if (!parsePrototype(function->proto)) return function;
     function->body = parseBlock();
+    function->end = tokens_[at_ - 1].line;
     return function;
 }
 
 Block Parser::parseBlock() {
     Block body;
     if (!match(Token::BraceOpen)) { fail("Missing '{' to start block"); return body; }
+    if (!nests()) return body;
     while (at_ < tokens_.size() && !at(Token::BraceClose)) {
         Stmt* statement = parseStatement();
         if (failed_) return body;
         body.push_back(statement);
     }
+    --nesting_;
     if (!match(Token::BraceClose)) fail("Missing '}' to close block");
     return body;
 }
@@ -524,15 +543,27 @@ Stmt* Parser::parseFor() {
 
 // ---- expressions ----
 
+// A node with all its parts in place.
+Expr* Parser::whole(Expr* node) {
+    int below = 0;
+    for (const Expr* part : node->items) below = std::max(below, part->depth);
+    if (node->left) below = std::max(below, node->left->depth);
+    if (node->right) below = std::max(below, node->right->depth);
+    node->depth = below + 1;
+    if (node->depth <= kDeepestTree) return node;
+    fail(node->line, "An expression of more than " + decimal(kDeepestTree) + " operations - divide it");
+    return nullptr;
+}
+
 Expr* Parser::binary(Expr::Op op, Expr* left, Expr* right) {
     Expr* node = arena_.expr(Expr::Binary, left->line);
     node->op = op;
     node->left = left;
     node->right = right;
-    return node;
+    return whole(node);
 }
 
-Expr* Parser::intLiteral(long value, int line) {
+Expr* Parser::intLiteral(std::int64_t value, int line) {
     Expr* node = arena_.expr(Expr::IntLit, line);
     node->intValue = value;
     return node;
@@ -544,8 +575,9 @@ Expr* Parser::parseInitializer() {
 
 // { 1, 2, 3 }     { {1, 2}, {3, 4} }     { 1, , 3 } leaves the middle as it is
 Expr* Parser::parseArrayLiteral() {
+    if (!nests()) return nullptr;
     Expr* node = arena_.expr(Expr::ArrayLit, advance().line);
-    if (match(Token::BraceClose)) return node;
+    if (match(Token::BraceClose)) { --nesting_; return node; }
     do {
         if (at(Token::Comma) || at(Token::BraceClose)) {
             node->items.push_back(arena_.expr(Expr::Blank, peek().line));
@@ -555,7 +587,8 @@ Expr* Parser::parseArrayLiteral() {
         }
     } while (match(Token::Comma));
     if (!expect(Token::BraceClose)) return nullptr;
-    return node;
+    --nesting_;
+    return whole(node);
 }
 
 namespace {
@@ -604,12 +637,21 @@ Expr* Parser::parsePower() {
     Expr* base = parsePrimary();
     if (failed_ || !atOperator("^")) return base;
     advance();
+    if (!nests()) return nullptr;
     Expr* exponent = parsePower();
+    --nesting_;
     if (failed_) return nullptr;
     return binary(Expr::Power, base, exponent);
 }
 
 Expr* Parser::parsePrimary() {
+    if (!nests()) return nullptr;
+    Expr* node = parseNested();
+    --nesting_;
+    return node;
+}
+
+Expr* Parser::parseNested() {
     const int line = peek().line;
 
     if (atOperator("-")) {
@@ -644,7 +686,7 @@ Expr* Parser::parsePrimary() {
         const Token inner = peek();
         node->left = parseExpression();
         if (failed_ || !expectClose(Token::ParensClose, inner)) return nullptr;
-        return parsePostfix(node);
+        return parsePostfix(whole(node));
     }
     if (at(Token::Identifier)) {
         const bool qualified = atQualifiedCall();
@@ -665,7 +707,7 @@ Expr* Parser::parsePrimary() {
             if (!match(Token::Comma)) break;
         }
         if (!expectClose(Token::ParensClose, open)) return nullptr;
-        return parsePostfix(node);
+        return parsePostfix(whole(node));
     }
     if (at(Token::ParensOpen)) {
         const Token open = advance();
@@ -683,7 +725,7 @@ Expr* Parser::parseIndexes(Expr* base) {
         node->left = base;
         node->right = parseExpression();
         if (failed_ || !expect(Token::BracketClose)) return nullptr;
-        base = node;
+        base = whole(node);
     }
     return base;
 }
@@ -714,7 +756,7 @@ Expr* Parser::parsePostfix(Expr* base) {
             fail("'." + what + "' is read-only");
             return nullptr;
         }
-        base = node;
+        base = whole(node);
     }
 }
 

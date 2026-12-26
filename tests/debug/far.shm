@@ -1,0 +1,5 @@
+int h : 9
+fun <> = far(a: int) {
+  char c : 'A'
+  ? a c h
+}

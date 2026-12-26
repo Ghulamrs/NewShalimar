@@ -8,11 +8,14 @@
 #include "Diag.h"
 #include "Include.h"
 #include "IrGen.h"
-#include "Lower.h"
+#include "Libraries.h"
 #include "Prelude.h"
 #include "Parser.h"
 #include "Sema.h"
+#include "Target.h"
+#include "Toolchain.h"
 #include "Tools.h"
+#include "../runtime/ShalimarVersion.h"
 
 #include <iostream>
 
@@ -20,40 +23,51 @@ using namespace shalimar;
 
 namespace {
 
-const char* const kTargets[] = {"x86_64-windows", "x86_64-linux", "tms6747"};
-
-#ifdef _WIN32
-const char* const kHost = "x86_64-windows";
-#else
-const char* const kHost = "x86_64-linux";
-#endif
-
 struct Options {
-    std::string input;
+    std::vector<std::string> inputs;   // the program, and its library files
     std::string output;
-    std::string target;
-    std::string runtime;
-    std::string toolchain;
+    std::string target = hostTarget().name;
+    ToolPlaces  places;
+    Debugging   debugging;
     std::vector<std::string> libraries;
     bool        checkOnly = false;
     bool        printIr = false;
     bool        printBridge = false;
-    bool        assemblyOnly = false;
-    Options() : target(kHost) {}
+    bool        askedVersion = false;
+    bool        askedHelp = false;
+    BuildRequest::Result result = BuildRequest::Program;
 };
 
-int usage() {
-    std::cerr << "usage: shalimar [options] <file>\n"
-                 "  -o <path>          the program, or with -S the assembly\n"
-                 "  -S                 stop at the assembly text\n"
-                 "  --check            check the program and stop\n"
-                 "  --ir               print the intermediate representation and stop\n"
-                 "  --target=<name>    x86_64-windows, x86_64-linux or tms6747; this machine's by default\n"
-                 "  --bridge           print the C and C++ written for functions declared with from, and stop\n"
-                 "  --with=<path>      a C or C++ source, an object or a library holding functions declared with uses\n"
-                 "  --toolchain=<dir>  GRIDE's masm, link, asm6x, lnk6x and lib/<target>/, when not beside the compiler\n"
-                 "  --runtime=<path>   the Linux runtime library, when not lib/shmrt-x86_64-linux.a beside the compiler\n";
-    return 2;
+void usage(std::ostream& out) {
+    out << "usage: shalimar [options] <file> [library files]\n"
+           "  -o <path>          the program, or what -S or -c writes\n"
+           "  -S                 stop at the assembly text\n"
+           "  -c                 stop at the object file\n"
+           "  -g                 tell a debugger the lines, functions and variables\n"
+           "  --debug            link the runtime that GRIDE's debugger stops, line by line, where SHM_DEBUG=1 is set\n"
+           "  --check            check the program and stop\n"
+           "  --ir               print the intermediate representation and stop\n"
+           "  --target=<name>    " << targetNames() << "; this machine's by default\n"
+           "  --bridge           print the C and C++ written for functions declared with uses, and stop\n"
+           "  --with=<path>      a C or C++ source, an object or a library holding functions declared with uses\n"
+           "  --toolchain=<dir>  GRIDE's masm, link, asm6x, lnk6x and lib/<target>/, when not beside the compiler\n"
+           "  --runtime=<path>   the runtime library for Linux or macOS, when not lib/shmrt-<target>.a beside the compiler\n"
+           "  --version          print the compiler's version and stop\n"
+           "  -O0 -O1 -O2, -masm=masm, --no-search and -nologo are taken for GRIDE's sake, and change nothing\n";
+}
+
+// GRIDE knows its programs by a first line of this form.
+int version() {
+    std::cout << "shalimar " SHALIMAR_VERSION " - the Shalimar language compiler\n\xC2\xA9" "2026 G. R. Akhtar\n";
+    return 0;
+}
+
+// What GRIDE's present compiler takes and this one has no choice in: it has one way to compile and one spelling
+// of MASM, looks for no files by itself, and prints no banner.
+bool isMoot(const std::string& argument) {
+    for (const char* moot : {"-O0", "-O1", "-O2", "-masm=masm", "--no-search", "-nologo"})
+        if (argument == moot) return true;
+    return false;
 }
 
 bool startsWith(const std::string& text, const char* prefix, std::string& rest) {
@@ -68,33 +82,45 @@ bool parse(int argc, char** argv, Options& options) {
     for (int i = 1; i < argc; ++i) {
         const std::string argument = argv[i];
         if (argument == "-o" && i + 1 < argc) options.output = argv[++i];
-        else if (argument == "-S") options.assemblyOnly = true;
+        else if (argument == "-S") options.result = BuildRequest::Assembly;
+        else if (argument == "-c") options.result = BuildRequest::Object;
+        else if (argument == "-g") options.debugging.information = true;
+        else if (argument == "--debug") options.debugging.runtime = true;
+        else if (argument == "--version") options.askedVersion = true;
+        else if (argument == "--help") options.askedHelp = true;
+        else if (isMoot(argument)) continue;
         else if (argument == "--check") options.checkOnly = true;
         else if (argument == "--bridge") options.printBridge = true;
         else if (argument == "--ir") options.printIr = true;
         else if (startsWith(argument, "--target=", options.target)) continue;
-        else if (startsWith(argument, "--runtime=", options.runtime)) continue;
-        else if (startsWith(argument, "--toolchain=", options.toolchain)) continue;
+        else if (startsWith(argument, "--runtime=", options.places.runtime)) continue;
+        else if (startsWith(argument, "--toolchain=", options.places.named)) continue;
         else if (startsWith(argument, "--with=", library)) options.libraries.push_back(library);
-        else if (!argument.empty() && argument[0] == '-') return false;
-        else if (options.input.empty()) options.input = argument;
-        else return false;
+        else if (!argument.empty() && argument[0] == '-') {
+            std::cerr << "shalimar: unknown option " << argument << "\n";
+            return false;
+        }
+        else options.inputs.push_back(argument);
     }
-    return !options.input.empty();
-}
-
-bool isTarget(const std::string& name) {
-    for (const char* target : kTargets)
-        if (name == target) return true;
-    return false;
+    return options.askedVersion || options.askedHelp || !options.inputs.empty();
 }
 
 }
 
 int main(int argc, char** argv) {
     Options options;
-    if (!parse(argc, argv, options)) return usage();
-    if (!isTarget(options.target)) {
+    if (!parse(argc, argv, options)) {
+        usage(std::cerr);
+        return 2;
+    }
+    if (options.askedVersion) return version();
+    if (options.askedHelp) {
+        usage(std::cout);
+        return 0;
+    }
+    options.places.compiler = folderOf(argv[0]);
+    const Target* const target = findTarget(options.target);
+    if (!target) {
         std::cerr << "shalimar: unknown target " << options.target << "\n";
         return 2;
     }
@@ -102,56 +128,49 @@ int main(int argc, char** argv) {
     Source source;
     Diagnostics diagnostics;
     diagnostics.setSource(source);
-    if (!loadSource(options.input, source, diagnostics)) {
-        std::cerr << "shalimar: cannot read " << options.input << "\n";
+    const std::string unread = loadSource(options.inputs, source, diagnostics);
+    if (!unread.empty()) {
+        std::cerr << "shalimar: cannot read " << unread << "\n";
         return 2;
     }
 
     Arena arena;
     Program program;
+    std::vector<ForeignFunction> foreign;
 
     if (!diagnostics.hasErrors()) {
         const LexResult lexed = tokenize(source.text());
         if (lexed.failed) {
             diagnostics.error(lexed.errorLine, lexed.errorCol, lexed.error);
         } else if (Parser(lexed.tokens, diagnostics, arena).parse(program)) {
+            for (const std::string& library : leaveOutUncalled(program, source)) std::cerr << "shalimar: also compiled " << library << "\n";
             addPrelude(program, diagnostics, arena);
-            Sema sema(diagnostics, arena);
-            if (options.target == "tms6747") sema.forC6747();
-            sema.check(program);
+            foreign = Sema(diagnostics, arena, *target).check(program);
         }
     }
 
     std::cout << diagnostics.text() << std::flush;
     if (diagnostics.hasErrors()) return 1;
-    if (options.checkOnly) return 0;
+    const std::vector<Bridge> bridges = writeBridges(foreign, source);
+    const Toolchain toolchain(*target, options.places, options.debugging);
+    if (options.checkOnly) return check(bridges, toolchain);
     if (options.printBridge) {
-        for (const Bridge& bridge : writeBridges(program, source)) std::cout << "// ---- " << bridge.function << "\n" << bridge.text;
+        for (const Bridge& bridge : bridges) std::cout << "// ---- " << bridge.function << "\n" << bridge.text;
         return 0;
     }
 
     IrModule module;
-    IrGen generator;
-    if (options.target == "tms6747") generator.forC6747();
-    generator.run(program, source, module);
-    tellFrames(module, stackBytes(options.target));
+    IrGen(*target).run(program, source, module);
+    module.folder = currentFolder();
     if (options.printIr) {
         std::cout << module.text();
         return 0;
     }
-    if (!hasBackEnd(options.target)) {
-        std::cerr << "shalimar: the " << options.target << " back end is not built yet\n";
-        return 2;
-    }
     BuildRequest request;
-    request.target = options.target;
-    request.input = options.input;
+    request.input = options.inputs[0];
     request.output = options.output;
-    request.assemblyOnly = options.assemblyOnly;
-    request.compilerDir = folderOf(argv[0]);
-    request.toolchain = options.toolchain;
-    request.runtime = options.runtime;
+    request.result = options.result;
     request.libraries = options.libraries;
-    request.bridges = writeBridges(program, source);
-    return build(request, emitAssembly(module, options.target));
+    request.bridges = bridges;
+    return build(request, toolchain, emitAssembly(module, *target, options.debugging.information));
 }

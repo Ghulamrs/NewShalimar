@@ -10,9 +10,9 @@ namespace shalimar {
 
 namespace {
 
-std::string sizes(const std::vector<long>& extents) {
+std::string sizes(const std::vector<std::int64_t>& extents) {
     std::string text;
-    for (long extent : extents) text += (text.empty() ? "" : " x ") + (extent ? decimal(extent) : "?");
+    for (std::int64_t extent : extents) text += (text.empty() ? "" : " x ") + (extent ? decimal(extent) : "?");
     return text;
 }
 
@@ -27,7 +27,7 @@ bool hasBareRows(const Expr& list) {
     return isBare;
 }
 
-std::string count(std::vector<int>::size_type howMany) { return decimal(static_cast<long>(howMany)); }
+std::string count(std::vector<int>::size_type howMany) { return decimal(static_cast<std::int64_t>(howMany)); }
 
 }
 
@@ -100,38 +100,38 @@ void Sema::coerceLiteral(Expr& literal, const Type* type) {
 
 // The declared sizes of an array, or of a[i] as one: those of a without the dimensions indexed.
 // 0 is a size that only the running program knows.
-std::vector<long> Sema::extentsOf(const Expr& array) const {
-    std::vector<long>::size_type indexed = 0;
+std::vector<std::int64_t> Sema::extentsOf(const Expr& array) const {
+    std::vector<std::int64_t>::size_type indexed = 0;
     const Expr* base = &array;
     for (; base->kind == Expr::Index; base = base->left) ++indexed;
     const Symbol* symbol = base->kind == Expr::Var ? base->symbol : nullptr;
-    std::vector<long> extents(static_cast<std::vector<long>::size_type>(array.type->rank()), 0);
-    for (std::vector<long>::size_type i = 0; symbol && indexed + i < symbol->extents.size(); ++i)
+    std::vector<std::int64_t> extents(static_cast<std::vector<std::int64_t>::size_type>(array.type->rank()), 0);
+    for (std::vector<std::int64_t>::size_type i = 0; symbol && indexed + i < symbol->extents.size(); ++i)
         extents[i] = symbol->extents[indexed + i];
     return extents;
 }
 
 // The size of a list in each dimension, 0 for one that no row written gives. Its rows must agree; a row
 // that is an array of unknown size is left for the running program to compare. Empty after an error.
-std::vector<long> Sema::shapeOf(Expr& node) {
+std::vector<std::int64_t> Sema::shapeOf(Expr& node) {
     if (node.kind != Expr::ArrayLit) {
-        const std::vector<long> extents = extentsOf(node);
-        for (long extent : extents) node.isUnproven = node.isUnproven || extent == 0;
+        const std::vector<std::int64_t> extents = extentsOf(node);
+        for (std::int64_t extent : extents) node.isUnproven = node.isUnproven || extent == 0;
         return extents;
     }
-    std::vector<long> lengths(1, static_cast<long>(node.items.size()));
+    std::vector<std::int64_t> lengths(1, static_cast<std::int64_t>(node.items.size()));
     for (Expr* slot : node.items) {
         const bool isText = slot->type && slot->type->scalar() == Type::charType() && slot->kind != Expr::ArrayLit;
         if (slot->kind == Expr::Blank || !slot->type || !slot->type->isArray() || isText) continue;
-        const std::vector<long> row = shapeOf(*slot);
+        const std::vector<std::int64_t> row = shapeOf(*slot);
         if (row.empty()) return row;
         node.isUnproven = node.isUnproven || slot->isUnproven;
         if (lengths.size() <= row.size()) lengths.resize(row.size() + 1, 0);
-        for (std::vector<long>::size_type i = 0; i < row.size(); ++i) {
-            long& known = lengths[i + 1];
+        for (std::vector<std::int64_t>::size_type i = 0; i < row.size(); ++i) {
+            std::int64_t& known = lengths[i + 1];
             if (known && row[i] && known != row[i]) {
                 diag_.error(slot->line, "The rows of a list must be equally long: one has " + decimal(known) + ", another " + decimal(row[i]));
-                return std::vector<long>();
+                return std::vector<std::int64_t>();
             }
             if (!known) known = row[i];
         }
@@ -142,10 +142,10 @@ std::vector<long> Sema::shapeOf(Expr& node) {
 // What is put where numbers stand in rows has the size of what was there: a list is complete, with a
 // comma for each entry left out, and an array is as large. 'extents' are the sizes there, none when the
 // list makes the array.
-std::vector<long> Sema::checkShape(Expr& value, const std::vector<long>& extents) {
-    const std::vector<long> lengths = shapeOf(value);
+std::vector<std::int64_t> Sema::checkShape(Expr& value, const std::vector<std::int64_t>& extents) {
+    const std::vector<std::int64_t> lengths = shapeOf(value);
     bool isKnown = true, fits = true;
-    for (std::vector<long>::size_type i = 0; i < lengths.size() && i < extents.size(); ++i) {
+    for (std::vector<std::int64_t>::size_type i = 0; i < lengths.size() && i < extents.size(); ++i) {
         isKnown = isKnown && extents[i] != 0;
         fits = fits && (!extents[i] || !lengths[i] || extents[i] == lengths[i]);
     }
@@ -244,9 +244,9 @@ void Sema::checkCall(Expr& node) {
         error("'readall' fills a table of text - page : readall(file)");
         return;
     }
-    node.isOmitted = c6747_ && (user ? user->isPrelude : which >= 0 && isFiling(node.text));
+    node.isOmitted = !isHosted_ && (user ? user->isPrelude : which >= 0 && isFiling(node.text));
     if (node.isOmitted && !saidNoFiles_) {
-        diag_.warning(line_, "'" + node.text + "' and every other file call is left out: the C6747 has no files");
+        warning("'" + node.text + "' and every other file call is left out: the C6747 has no files");
         saidNoFiles_ = true;
     }
 
@@ -254,7 +254,7 @@ void Sema::checkCall(Expr& node) {
     if (node.isQualified && which < 0) {
         error(notBorrowable(node.text));
         refusal = "";
-    } else if (which >= 0 && c6747_ && !node.isOmitted && findLibrary(node.text) >= 0 && !builtin(which).c6xSymbol) {
+    } else if (which >= 0 && !isHosted_ && !node.isOmitted && findLibrary(node.text) >= 0 && !builtin(which).c6xSymbol) {
         error("'" + node.text + "' is not in the C6747's runtime");
         refusal = "";
     }

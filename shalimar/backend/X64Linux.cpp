@@ -3,6 +3,7 @@
 // calling convention. Each instruction works from the frame and back to it.
 // ISO C++14.
 #include "BackEnd.h"
+#include "Debug.h"
 #include "Lower.h"
 #include "Text.h"
 
@@ -16,11 +17,11 @@ const int kIntArgCount = 6;
 const int kRealArgCount = 8;
 
 // Where the calling convention puts each of a list of values.
-struct Places {
+struct LinuxPlaces {
     std::vector<int> reg;   // the register's number among its kind, or -1 for the stack
     int              onStack = 0;
 
-    explicit Places(const std::vector<IrKind>& kinds)  {
+    explicit LinuxPlaces(const std::vector<IrKind>& kinds)  {
         int ints = 0;
         int reals = 0;
         for (IrKind kind : kinds) {
@@ -32,12 +33,12 @@ struct Places {
     }
 };
 
-class Emitter {
+class LinuxEmitter {
 public:
-    explicit Emitter(const IrModule& module) : module_(module) {}
+    LinuxEmitter(const IrModule& module, bool isDescribed) : module_(module), isDescribed_(isDescribed) {}
 
     std::string run() {
-        out_ = "# " + module_.source + "\n\t.text\n";
+        out_ = "# " + module_.source + "\n" + (isDescribed_ ? gnuFiles(module_) : "") + "\t.text\n";
         if (module_.globalCount > 0) {
             out_ += "\t.bss\n\t.globl\tshm_globals\n\t.align\t8\nshm_globals:\n\t.zero\t" +
                     decimal(8L * module_.globalCount) + "\n\t.text\n";
@@ -46,24 +47,33 @@ public:
             index_ = static_cast<int>(i);
             function(module_.functions[i]);
         }
+        if (isDescribed_) out_ += dwarf(module_, placed_, kElfDwarf);
         data();
         return out_ + "\t.section\t.note.GNU-stack,\"\",@progbits\n";
     }
 
 private:
     const IrModule&     module_;
+    const bool          isDescribed_;
+    Position            position_;
+    std::vector<Placed> placed_;
     const IrFunction*   function_ = nullptr;
     const Frame*        frame_ = nullptr;
     int                 index_ = 0;
     std::vector<double> reals_;
     std::string         out_;
 
+    // Tells the assembler of the line that the next instructions are for, where it is another one.
+    void place(int file, int number) {
+        if (isDescribed_ && position_.moves(file, number)) out_ += gnuLine(file, number);
+    }
+
     void line(const std::string& text) { out_ += "\t" + text + "\n"; }
     void move(const char* op, const std::string& from, const std::string& to) { line(std::string(op) + "\t" + from + ", " + to); }
 
     std::string at(int offset) const { return decimal(offset) + "(%rbp)"; }
     std::string temp(int id) const { return at(frame_->temp(id)); }
-    std::string slot(long id) const { return at(frame_->slot(static_cast<int>(id))); }
+    std::string slot(std::int64_t id) const { return at(frame_->slot(static_cast<int>(id))); }
     std::string label(int block) const { return ".Lshm" + decimal(index_) + "_" + decimal(block); }
 
     // Through the accumulator: %eax for 32 bits, %rax for 64 and for a real's bits.
@@ -81,12 +91,16 @@ private:
         frame_ = &frame;
 
         out_ += "\n\t.globl\t" + function.name + "\n\t.type\t" + function.name + ", @function\n" + function.name + ":\n";
+        place(function.file, function.line);
+        out_ += "\t.cfi_startproc\n";
         line("pushq\t%rbp");
+        out_ += "\t.cfi_def_cfa_offset\t16\n\t.cfi_offset\t%rbp, -16\n";
         move("movq", "%rsp", "%rbp");
+        out_ += "\t.cfi_def_cfa_register\t%rbp\n";
         if (frame.size > 0) move("subq", "$" + decimal(frame.size), "%rsp");
 
         const std::vector<IrKind> params(function.slots.begin(), function.slots.begin() + function.paramCount);
-        const Places places(params);
+        const LinuxPlaces places(params);
         int stacked = 0;
         for (int i = 0; i < function.paramCount; ++i) {
             const int reg = places.reg[i];
@@ -98,13 +112,20 @@ private:
 
         for (std::vector<IrBlock>::size_type b = 0; b < function.blocks.size(); ++b) {
             out_ += label(static_cast<int>(b)) + ":\n";
-            for (const IrInst& inst : function.blocks[b]) instruction(inst);
+            for (const IrInst& inst : function.blocks[b]) {
+                place(inst.file, inst.line);
+                instruction(inst);
+            }
         }
+        const std::string end = ".Lshme" + decimal(index_);
+        out_ += "\t.cfi_endproc\n" + end + ":\n";
+        placed_.push_back({&function, end, frame.slot(0), frame.size, ""});
     }
 
     void instruction(const IrInst& inst) {
         const IrKind kind = inst.kind;
         switch (inst.op) {
+        case IrInst::Stack:   // withStack has made a constant of it
         case IrInst::Const:
             move("movl", "$" + decimal(inst.value), temp(inst.dst));
             break;
@@ -170,6 +191,7 @@ private:
             if (kind == IrF64) move("movsd", temp(inst.args[0]), "%xmm0");
             else if (kind != IrNone) move(mov(kind), temp(inst.args[0]), acc(kind));
             line("leave");
+            out_ += "\t.cfi_def_cfa\t%rsp, 8\n";
             line("ret");
             break;
         }
@@ -179,7 +201,7 @@ private:
     void call(const IrInst& inst) {
         std::vector<IrKind> kinds;
         for (int argument : inst.args) kinds.push_back(function_->temps[argument]);
-        const Places places(kinds);
+        const LinuxPlaces places(kinds);
 
         const int padding = places.onStack % 2;
         if (padding) move("subq", "$8", "%rsp");
@@ -219,8 +241,8 @@ private:
 
 }
 
-std::string emitX64Linux(const IrModule& module) {
-    return Emitter(module).run();
+std::string emitX64Linux(const IrModule& module, bool isDescribed) {
+    return LinuxEmitter(module, isDescribed).run();
 }
 
 }

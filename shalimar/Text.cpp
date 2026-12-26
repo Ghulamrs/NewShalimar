@@ -10,7 +10,7 @@
 
 namespace shalimar {
 
-std::string decimal(long value) {
+std::string decimal(std::int64_t value) {
     return std::to_string(value);
 }
 

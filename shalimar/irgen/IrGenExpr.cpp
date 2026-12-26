@@ -39,7 +39,7 @@ int IrGen::value(Expr& node) {
     case Expr::RealLit:  return real(node.realValue);
     case Expr::StrLit: {
         const int text = bytes(node.text);
-        return call("shm_array_from_text", IrPtr, text, constant(static_cast<long>(node.text.size())));
+        return call("shm_array_from_text", IrPtr, text, constant(static_cast<std::int64_t>(node.text.size())));
     }
     case Expr::Blank:    return -1;
     case Expr::ArrayLit: return literal(node);
@@ -80,7 +80,7 @@ int IrGen::reading(Expr& node) {
     if (node.kind != Expr::StrLit) return value(node);
     const int which = constant(kept_++);
     const int text = bytes(node.text);
-    return call("shm_text_kept", IrPtr, which, text, constant(static_cast<long>(node.text.size())));
+    return call("shm_text_kept", IrPtr, which, text, constant(static_cast<std::int64_t>(node.text.size())));
 }
 
 // A reader has done with a text. What + joined, or a char turned into text, was made for that reader
@@ -110,7 +110,7 @@ int IrGen::variable(Expr& node) {
 int IrGen::literal(Expr& node) {
     const Type* element = node.type->element;
     const int count = slot(IrI64);
-    storeLocal(IrI64, count, widen(constant(static_cast<long>(node.items.size()))));
+    storeLocal(IrI64, count, widen(constant(static_cast<std::int64_t>(node.items.size()))));
     const int array = makeArray(elementCode(node.type), 1, count);
 
     int written = -1;
@@ -119,12 +119,13 @@ int IrGen::literal(Expr& node) {
         const int item = value(*node.items[i]);
         if (written < 0) written = item;
         else if (node.isUnproven) call("shm_array_match", IrNone, written, item);
-        setElement(element, array, constant(static_cast<long>(i)), item);
+        setElement(element, array, constant(static_cast<std::int64_t>(i)), item);
     }
     if (!element->isArray()) return array;
     for (std::vector<Expr*>::size_type i = 0; i < node.items.size(); ++i) {
         if (node.items[i]->kind != Expr::Blank) continue;
-        setElement(element, array, constant(static_cast<long>(i)), blankRow(element, written));
+        const int row = constant(static_cast<std::int64_t>(i));
+        setElement(element, array, row, blankRow(element, written));
     }
     return array;
 }
@@ -185,7 +186,7 @@ int IrGen::libraryCall(Expr& node) {
 }
 
 std::string IrGen::library(const std::string& cName) const {
-    return c6747_ ? c6747Symbol(cName) : cName;
+    return isHosted_ ? cName : c6747Symbol(cName);
 }
 
 std::string IrGen::foreignOrOwn(const Prototype& proto) const {
