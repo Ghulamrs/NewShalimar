@@ -96,6 +96,8 @@ def by_hand(case, target, words, debug):
     if status:
         if left or not words:
             return "-S failed, and left %s: %s" % (left, said[-400:])
+        if re.search(r"foreign\d+\.cpp:\d+:\d+: error: ", said):
+            return "refused in a file of the compiler's own, not at the declaration: " + said[:300]
         return None if any(each in said for each in words.split("|")) else "refused by -S, but not for that: " + said[:300]
     sources = [assembly] + [OUT / line.split()[-1] for line in assembly.read_text("latin1").splitlines()[:99] if line.startswith("; bridge ")]
     for number, name in enumerate(noted(case, "with").split()):
