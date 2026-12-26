@@ -19,23 +19,22 @@ rest of GRIDE's toolchain is.
 
 ## 2. Modules
 
-Each module is a folder; one that would hold a single file, or a single `.cpp` and
-its `.h`, is no folder of its own, and its files stand in the one above. The Makefile compiles a module with only the folders
-it uses on its include path, so the last column is enforced, not described.
+Each field of the work has a folder in `shalimar`: `parser`, `sema`, `irgen`, `interface` and `backend`. What they
+share, and the files that start the program, stand in `shalimar` itself. The last column is the rule each part keeps
+to; one include path serves all, so the build does not enforce it.
 
-| Module | Holds | Uses |
+| Part | Files | Uses |
 |---|---|---|
-| `common` | Source, diagnostics, numbers as text, the toolchain's programs | - |
-| `frontend` | Parser | common, lexer, ast |
-| `frontend/lexer` | Token, Lexer, Include | common |
-| `frontend/ast` | Types, Ast | - |
-| `interface` | Calling C and C++: Declarations, Bridge, Views, Foreign; `docs/INTEROP.md` | common, ast |
-| `frontend/sema` | Library, Sema | common, ast, interface |
-| `shalimar` itself | Ir: the intermediate representation | common |
-| `irgen` | From the checked tree to the IR | common, ir, ast, sema, interface |
-| `optimizer` | Stage 4: IR to IR | ir |
-| `backend` | BackEnd, Lower: what the emitters share; and one emitter for each target | common, ir |
-| `driver` | The command line | all of them |
+| Common | Source, Diag, Text, Tools: diagnostics, numbers as text, the toolchain's programs | - |
+| Tree | Types, Ast | - |
+| `parser` | Token, Lexer, Include, Parser: from the text to the tree | common, tree |
+| `interface` | Calling C and C++: Declarations, Bridge, Views, Foreign; `docs/INTEROP.md` | common, tree |
+| `sema` | Library, Sema, SemaExpr, SemaStmt: the checks | common, tree, interface |
+| IR | Ir: the intermediate representation | common |
+| `irgen` | IrGen, IrGenExpr, IrGenStmt: from the checked tree to the IR | common, IR, tree, sema, interface |
+| Optimizer | Stage 4: IR to IR | IR |
+| `backend` | BackEnd, Lower: what the emitters share; and one emitter for each target | common, IR |
+| Driver | main, Build, Prelude: the command line | all of them |
 
 The IR is the one thing the front and the back share: nothing after `irgen`
 sees the syntax tree, and no emitter sees another. A new target is a new
@@ -96,7 +95,7 @@ Compiler-Six's language as its tests record it, with these extensions:
 - filing: `open`, `create`, `read`, `write`, `close`; and for a table of text
   `writeall(f, page)`, a line for each row, and `page : readall(f)`, which gives
   each row a whole line until the rows are full. These two are written in Shalimar, in
-  `driver/Prelude.cpp`. The C6747 has no files: there a
+  `Prelude.cpp`. The C6747 has no files: there a
   call to one of these, `remove` or `rename` generates no code and answers -1, and
   the compiler warns once
 - `include "file"`: another Shalimar source taken into this one, as if its
@@ -128,15 +127,15 @@ Each stage ends with its exit test and a review before the next begins.
 
 | Stage | Builds | Exit test |
 |---|---|---|
-| 1 | common, frontend, driver (check only) | Every case draws Six's diagnostics and verdict |
+| 1 | Common, parser, sema, driver (check only) | Every case draws Six's diagnostics and verdict |
 | 2 | Ir, IrGen, Lower, the x86_64-linux emitter, the runtime | Every accepted case prints its recorded output on Linux |
 | 3 | The x86_64-windows and tms6747 emitters; the build through GRIDE's toolchain; `include`; `--with` | The cases run on the C6747 in sim6747; on Windows they link and run. Met: see `REVIEW-BRIEF.md` for the last run |
 | 4 | Optimizer. Not begun | Every suite again at every level |
 
 ## 5. The gate
 
-`sh tests/gate.sh <RTS6x> <toolchain>` runs, in order: the ISO C++14 build
-with each module held to its dependencies; the same sources through clang;
+`sh tests/gate.sh <RTS6x> <toolchain>` runs, in order: the ISO C++14 build;
+the same sources through clang;
 the Linux suite (diagnostics, then every sound program built and run); the
 cases and examples through GRIDE's toolchain (run in sim6747, linked for
 Windows); and the compiler itself built for Windows by GRIDE's cpp11, masm and

@@ -35,15 +35,11 @@ bad command line or a failed build. Diagnostics go to standard output.
 
 | Folder | Holds |
 |---|---|
-| `shalimar/common` | Source, diagnostics, numbers as text, the toolchain's programs |
-| `shalimar` | Ir: the intermediate representation |
-| `shalimar/frontend` | Parser |
-| `shalimar/frontend/lexer` | Token, Lexer, Include |
-| `shalimar/frontend/ast` | Types, Ast |
-| `shalimar/frontend/sema` | Library, Sema |
+| `shalimar` | The command line, and what the folders share: the tree, the intermediate representation, diagnostics |
+| `shalimar/parser` | Token, Lexer, Include, Parser: from the text to the tree |
+| `shalimar/sema` | Library, Sema: the checks, and the C library's functions |
+| `shalimar/irgen` | From the checked tree to the intermediate representation |
 | `shalimar/interface` | Calling C and C++: Declarations, Bridge, Views, Foreign |
-| `shalimar/irgen` | From the checked tree to the IR |
 | `shalimar/backend` | BackEnd, Lower: what the emitters share; and one emitter for each target |
-| `shalimar/driver` | The command line |
 | `runtime` | Compiler-Six's runtime library, in C++14 as it is there |
 | `tests/cases`, `tests/load` | Each case, the diagnostics it must draw (`.check`), and what it must print (`.expected`) |

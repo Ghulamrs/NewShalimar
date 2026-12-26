@@ -5,8 +5,8 @@
 #include "Build.h"
 #include "Foreign.h"
 #include "Tools.h"
+#include "WorkFolder.h"
 
-#include <cstdio>
 #include <iostream>
 
 namespace shalimar {
@@ -29,19 +29,16 @@ bool linkLinux(const BuildRequest& request, const std::string& assembly, const s
 }
 
 // GRIDE's runtime for Windows is five layers over kernel32; the Shalimar runtime comes before them.
-bool linkWindows(const BuildRequest& request, const std::string& assembly, const std::string& output) {
+bool linkWindows(const BuildRequest& request, WorkFolder& work, const std::string& assembly, const std::string& output) {
     static const char* const libraries[] = {"shmrt", "grtstart", "grtcompat", "grtcxx", "grtc", "grtwin", "kernel32"};
-    const std::string object = withoutExtension(output) + ".obj";
+    const std::string object = work.file("program.obj");
     const std::string lib = request.toolchain + "/lib/x86_64-windows/";
 
     std::string link = tool(request.toolchain, "link") + " /nologo /subsystem:console /stack:8388608 /out:" +
                        quoted(output) + " " + quoted(object) + quotedAll(request.libraries);
     for (const char* library : libraries) link += " " + quoted(lib + library + ".lib");
 
-    const bool built = run(tool(request.toolchain, "masm") + " -t x64 " + quoted(assembly) + " -o " + quoted(object)) &&
-                       run(link);
-    std::remove(object.c_str());
-    return built;
+    return run(tool(request.toolchain, "masm") + " -t x64 " + quoted(assembly) + " -o " + quoted(object)) && run(link);
 }
 
 // One flat memory. The stack is a megabyte: until the optimizer shares slots, a frame holds every temporary.
@@ -72,21 +69,23 @@ const char* const kLinkCommands =
     "    .vm6747.eh   > RAM\n"
     "}\n";
 
-bool linkTms6747(const BuildRequest& request, const std::string& assembly, const std::string& output) {
-    const std::string object = withoutExtension(output) + ".obj";
-    const std::string commands = output + ".lnk.cmd";
+bool writeAssembly(const std::string& path, const std::string& assembly) {
+    if (writeFile(path, assembly)) return true;
+    std::cerr << "shalimar: cannot write " << path << "\n";
+    return false;
+}
+
+bool linkTms6747(const BuildRequest& request, WorkFolder& work, const std::string& assembly, const std::string& output) {
+    const std::string object = work.file("program.obj");
+    const std::string commands = work.file("program.cmd");
     if (!writeFile(commands, kLinkCommands)) {
         std::cerr << "shalimar: cannot write " << commands << "\n";
         return false;
     }
-    const bool built =
-        run(tool(request.toolchain, "asm6x") + " " + quoted(assembly) + " -o " + quoted(object)) &&
-        run(tool(request.toolchain, "lnk6x") + " -mv6740 --abi=eabi -i " + quoted(request.toolchain + "/lib/tms6747") +
-            " " + quoted(commands) + " " + quoted(object) + quotedAll(request.libraries) +
-            " -l shmrt6x.lib -l rts6x.lib -o " + quoted(output));
-    std::remove(object.c_str());
-    std::remove(commands.c_str());
-    return built;
+    return run(tool(request.toolchain, "asm6x") + " " + quoted(assembly) + " -o " + quoted(object)) &&
+           run(tool(request.toolchain, "lnk6x") + " -mv6740 --abi=eabi -i " + quoted(request.toolchain + "/lib/tms6747") +
+               " " + quoted(commands) + " " + quoted(object) + quotedAll(request.libraries) +
+               " -l shmrt6x.lib -l rts6x.lib -o " + quoted(output));
 }
 
 }
@@ -106,21 +105,22 @@ int build(const BuildRequest& given, const std::string& assembly) {
 
     const std::string stem = withoutExtension(request.input);
     const std::string output = request.output.empty() ? stem + programExtension : request.output;
-    const std::string assemblyPath = !request.assemblyOnly ? withoutExtension(output) + assemblyExtension
-                                   : request.output.empty() ? stem + assemblyExtension : request.output;
-    if (!writeFile(assemblyPath, assembly)) {
-        std::cerr << "shalimar: cannot write " << assemblyPath << "\n";
+    if (request.assemblyOnly) {
+        const std::string written = request.output.empty() ? stem + assemblyExtension : request.output;
+        return writeAssembly(written, assembly) ? 0 : 2;
+    }
+
+    WorkFolder work;
+    if (!work.isMade()) {
+        std::cerr << "shalimar: cannot make a folder for the working files where the system keeps temporary ones\n";
         return 2;
     }
-    if (request.assemblyOnly) return 0;
-
-    std::vector<std::string> made;
-    const bool built = compileForeign(request.target, request.toolchain, withoutExtension(output) + ".foreign", request.bridges, request.libraries, made) &&
-                       (windows ? linkWindows(request, assemblyPath, output)
-                        : tms   ? linkTms6747(request, assemblyPath, output)
+    const std::string assemblyPath = work.file(std::string("program") + assemblyExtension);
+    const bool built = writeAssembly(assemblyPath, assembly) &&
+                       compileForeign(request.target, request.toolchain, work, request.bridges, request.libraries) &&
+                       (windows ? linkWindows(request, work, assemblyPath, output)
+                        : tms   ? linkTms6747(request, work, assemblyPath, output)
                                 : linkLinux(request, assemblyPath, output));
-    for (const std::string& path : made) std::remove(path.c_str());
-    std::remove(assemblyPath.c_str());
     return built ? 0 : 2;
 }
 

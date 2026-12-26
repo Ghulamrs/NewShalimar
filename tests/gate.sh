@@ -9,7 +9,7 @@ TOOLCHAIN=${2:-}
 step() { echo; echo "== $1"; }
 stop() { echo; echo "GATE FAILED at: $1"; exit 1; }
 
-step "1. ISO C++14 build, each module against only the modules it may use"
+step "1. ISO C++14 build"
 make clean > /dev/null
 make RTS6X="$RTS6X" > build.log 2>&1 || { tail -20 build.log; stop "the build"; }
 rm -f build.log
@@ -32,6 +32,7 @@ fi
 
 step "4. tms6747 through asm6x, lnk6x and sim6747; x86_64-windows through masm and link"
 TOOLCHAIN="$TOOLCHAIN" sh tests/gride.sh || stop "the GRIDE suite"
+TOOLCHAIN="$TOOLCHAIN" python3 tests/files.py . || stop "the user's files"
 
 step "5. the compiler itself, built for Windows by GRIDE's cpp11, masm and link"
 sh tools/build-windows.sh "$TOOLCHAIN" build/windows || stop "the Windows build of the compiler"

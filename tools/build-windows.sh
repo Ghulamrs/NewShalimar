@@ -8,13 +8,13 @@ mkdir -p "${2:?name the output folder}"
 OUT=$(cd "$2" && pwd)
 cd "$(dirname "$0")/.."
 
-MODULES="common frontend/lexer frontend/ast interface frontend/sema frontend . irgen backend driver"
-INCLUDES=$(for module in $MODULES; do printf -- "-Ishalimar/%s " "$module"; done)
+FOLDERS="shalimar shalimar/parser shalimar/sema shalimar/irgen shalimar/interface shalimar/backend"
+INCLUDES=$(for folder in $FOLDERS; do printf -- "-I%s " "$folder"; done)
 WORK="$OUT/work"
 rm -rf "$WORK"; mkdir -p "$WORK"
 
-for module in $MODULES; do
-    for source in shalimar/$module/*.cpp; do
+for folder in $FOLDERS; do
+    for source in $folder/*.cpp; do
         stem=$(basename "$source" .cpp)
         "$TOOLCHAIN/bin/cpp11" -S -arch x86_64-windows -masm=masm -nologo -O2 $INCLUDES "$source" -o "$WORK/$stem.asm"
         "$TOOLCHAIN/bin/masm" -t x64 "$WORK/$stem.asm" -o "$WORK/$stem.obj"

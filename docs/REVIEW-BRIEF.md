@@ -22,10 +22,10 @@ latest changes. Nothing in this brief is a verdict; where it says a thing passes
 |---|---|---|
 | 1 | `docs/SHALIMAR_LANGUAGE.md` | What the language promises. Its grammar is section 20 |
 | 2 | `docs/DESIGN.md` | The modules, the IR, the decisions, what departs from Compiler-Six |
-| 3 | `shalimar/frontend` | `Lexer`, `Parser`, then `Sema.cpp`, `SemaStmt.cpp`, `SemaExpr.cpp`, `Library.inc` |
+| 3 | `shalimar/parser`, `shalimar/sema` | `Lexer`, `Parser`, then `Sema.cpp`, `SemaStmt.cpp`, `SemaExpr.cpp`, `Library.inc` |
 | 4 | `shalimar/irgen` | The tree to the IR: where evaluation order is decided |
 | 5 | `shalimar/backend` | `Lower`, then the emitters for Linux, Windows and the C6747 |
-| 6 | `shalimar/driver` | The command line, the toolchains, and `Prelude.cpp`, which is Shalimar source |
+| 6 | `main.cpp`, `Build.cpp`, `Prelude.cpp` | The command line, the toolchains, and `Prelude.cpp`, which is Shalimar source |
 | 7 | `runtime` | Compiler-Six's, except `shm_text_from_char` and `shm_file_*` |
 | 8 | `docs/REVIEW-stage1.md` to `REVIEW-stage3.md` | Earlier reviews: their weak points may still stand |
 
