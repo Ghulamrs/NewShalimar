@@ -2396,8 +2396,8 @@ shalimar [options] <file> [library files]
 | Option | Does |
 |---|---|
 | `-o <path>` | names the program, or what `-S` or `-c` writes |
-| `-S` | stops at the assembly text; refused for a program that calls C or C++, whose calls are checked as it is built |
-| `-c` | stops at the object file; refused for the same programs |
+| `-S` | stops at the assembly text; for a program that calls C or C++ the checked bridges are written with it, as below |
+| `-c` | stops at the object file; refused for a program that calls C or C++, whose calls are checked as it is built |
 | `-g` | tells a debugger the lines, functions and variables of the program; C and C++ sources given with it are then compiled with `-O0 -g` |
 | `--debug` | links the runtime that can stop at a line, for GRIDE; see below |
 | `--check` | checks the program, its calls to C and C++ too, and stops |
@@ -2429,8 +2429,43 @@ The variables `SHALIMAR_AS` and `SHALIMAR_LD` may name the assembler and the lin
 their paths. Otherwise they and the other tools come from the folder named with `--toolchain`, or from beside the
 compiler; only when none was named are they looked for on the `PATH`.
 
+**`-S` for a program that calls C or C++.** GRIDE asks for assembly, and assembles and links by itself. The assembly
+of such a program calls a bridge for each function declared with `uses`, and is nothing without them. So the target's
+C++ compiler - GRIDE's `cpp11` for Windows and the C6747 - compiles every bridge first, which is the check, exactly as
+in a whole build. If one is refused, or the compiler cannot be started, nothing is written and the status is 2. Otherwise
+each bridge's assembly is written beside the program's, as `<output>.bridge<N><ending>`: for `-o prog.asm` they are
+`prog.bridge0.asm`, `prog.bridge1.asm` and so on. The program's assembly begins with one comment line for each,
+`; bridge prog.bridge0.asm`, and that list is what to go by: a file left by an earlier build with more bridges is not in
+it. Each bridge file begins with a line that says the compiler wrote it, and only a file that begins so is ever
+overwritten: another file of that name stops the build with nothing written. A program that calls no C or C++ gets
+the same single file as before, byte for byte.
+
+The bridges are separate files and not part of the program's assembly because each is a C++ translation unit of its
+own, checked against its own header: every one carries the same inline functions of the C++ library and of the
+user's headers, and the same local labels, which a linker merges between objects and which cannot stand twice in
+one assembly file. Joined in one C++ source they would no longer be the calls that were checked.
+
+Whoever links must then assemble the program and each bridge listed, compile the user's own C and C++ sources, and
+link all of it with what a whole build links: for Windows `shmrt.lib` (or `shmrtd.lib`), then `grtstart.lib`,
+`grtcompat.lib`, `grtcxx.lib`, `grtc.lib`, `grtwin.lib` and `kernel32.lib`; for the C6747 `shmrt6x.lib` (or
+`shmrt6xd.lib`) and `rts6x.lib`, with `.c6xabi.exidx`, `.c6xabi.extab` and `.vm6747.eh` placed by the command file.
+`tests/interface.py` takes these steps for every case. `vm6747` runs the program's and the bridges' assembly with the
+runtime's once it has `std::set_terminate`, which the bridges call and it does not yet define.
+
+On Linux and macOS the compiler starts each tool itself and hands it its words as they are, so no shell reads a
+name. On Windows the tools still go through `cmd`, the one way GRIDE's runtime has to start a program; names are
+quoted for it, a `%` included.
+
 A build keeps its working files in a new folder of its own among the system's temporary ones, and removes them
-afterwards. Beside your source it writes only the program and, for the C6747, the linker's `.map`.
+afterwards. It writes the program and nothing else, but for `-g`, whose `.pdb` or `.dSYM` goes beside the program;
+the map that `lnk6x` makes of every link stays among the working files.
+
+A build that is told to stop - Ctrl+C, or on Linux and macOS the signals INT, TERM, HUP and PIPE - starts no further
+tool, waits for the one that runs, removes its working folder and only then ends as the signal says. A build that is
+killed outright cannot do so. Its folder holds a file `owner` that lists the working files and that the build kept
+open, and locked, for as long as it ran; the next build that meets the folder sees that nobody holds the file any
+more, removes the files listed, and the folder if that leaves it empty. A folder without such a file, a file that is
+not listed, and the folder of a build still running are never touched.
 
 The compiler ends with status 0 if all went well, 1 if the program has errors, and 2 for a wrong
 command or a failed build. A program that stops with an error message ends with status 1.
@@ -3115,6 +3150,12 @@ builds. On Linux g++ compiles the C++, and on macOS clang, so a refusal is in th
 - `tests/interface/*.shm`: programs that must be refused, or must print what is recorded.
 - `examples/interface`: the four examples of [section 12](#calling-c-and-c).
 
+Where GRIDE's tools are found it then builds every case again as GRIDE does, for Windows and the C6747: the compiler
+writes assembly with `-S`, and once more with `-S -g`, and the script assembles the program and each bridge its first
+lines name, compiles the case's C and C++ sources with `c90` and `cpp11`, and links. The C6747's program must print
+in `sim6747` what is recorded, and the Windows program must on Windows; elsewhere that one is only linked. A
+declaration that must not compile must be refused by `-S` too, with no file left.
+
 The functions of the tests stand together in `c.h`, `p.h`, `stats.h` and `shapes.h`; the runner writes the header
 of each one's own name, which includes those, and removes it afterwards.
 
@@ -3143,6 +3184,10 @@ to; one include path serves all, and `tests/layers.py` checks the rule against e
 | Optimizer | Stage 4: IR to IR. Not begun | IR |
 | `backend` | BackEnd, Lower: what the emitters share; one emitter for each target; Debug, Dwarf, CodeView: what `-g` tells a debugger | common, IR |
 | Driver | main, Build, Prelude: the command line | all of them |
+
+No two files give one name to classes in their unnamed namespaces: GRIDE's cpp11 2.14 can let the linker merge the
+members of such a pair. `tests/layers.py` refuses a pair in the sources, on every machine, and `tools/build-windows.sh`
+runs it before it compiles.
 
 The IR is the one thing the front and the back share: nothing after `irgen`
 sees the syntax tree, and no emitter sees another. A new target is a row in
@@ -3286,14 +3331,16 @@ every case there.
 
 | Suite | Holds |
 |---|---|
-| `tests/layers.py` | which part of the compiler includes which, [section 30](#30-modules) |
+| `tests/layers.py` | which part of the compiler includes which, and that no class name is local to two files, [section 30](#30-modules) |
 | `tests/driver.py` | the options, the files written, and the status the compiler ends with |
 | `tests/sizes.py` | the lines and frame bytes of each case, against `tests/sizes.txt`; `--record` keeps new ones |
 | `tests/debug.py` | `-g`, by reading a program's variables under each debugger found; `--debug`, by GRIDE's conversation |
 | `tests/stack.py` | a program that is given less stack than usual stops with a message |
 
 `python tests/files.py <package folder>` builds a program where the user has files of the same name, and checks
-that each is left as it was.
+that each is left as it was, a `.map` among them, and that no tool says anything of a build that succeeds. It
+then stops one build and kills another: the first must clear its working folder itself, the next build must clear
+the second's, and neither may touch a running build's files or a file that is not the compiler's.
 
 The gate does not run the tests of the C and C++ interface; `tests/interface.py` does, as in
 [section 29](#29-the-tests-of-the-interface).
@@ -3306,8 +3353,17 @@ The last runs, 26 December 2026, with GRIDE's cpp11 2.14:
 | C and C++ interface, for Windows and the C6747 | Windows | 190 passed, 0 failed |
 | Options, parts, sizes, debugging, stack, the user's files | Windows | 0 faults |
 | Every case, built and run | macOS, arm64 | 181 cases, 0 failed |
-| Every case and example on the C6747 | macOS | Of 181, 51 hold errors and are refused; the other 130 are correct in `sim6747` |
+| Every case and example on the C6747 | macOS | Of 181, 66 hold errors and are refused; the other 115, and the one that calls C, are correct in `sim6747` |
 | C and C++ interface | macOS | 189 passed, 0 failed |
 | Options, parts, sizes, debugging, stack, the user's files | macOS | 0 faults |
+
+The runs on Windows and the native runs on macOS are from before three changes: the bridges that `-S` writes, the starting of
+tools without a shell, and the clearing of a stopped build's folder. After them only these were run, on macOS:
+
+| Suite | Result |
+|---|---|
+| Every case and example on the C6747 | as above; 116 linked for Windows |
+| C and C++ interface on the C6747, and by GRIDE's own steps for it and for Windows, where the programs are linked and not run | 323 passed, 0 failed |
+| Options, parts, sizes; debugging and stack on the C6747 | 0 faults |
 
 Linux was not run: its assembly and debug information were only checked with clang and dwarfdump on macOS.

@@ -32,14 +32,17 @@ std::string nameIn(const std::string& path);
 // The folder a file is in, "." when its name has none.
 std::string folderOf(const std::string& path);
 
-// As one word of a command line, whatever is in it.
-std::string quoted(const std::string& path);
-std::string quotedAll(const std::vector<std::string>& paths);
+// A program and what it is given, word for word: no shell reads them. A name without a folder is looked for on the PATH.
+using Command = std::vector<std::string>;
 
 // Runs a command; one that fails is shown on standard error.
-bool run(const std::string& command);
+bool run(const Command& command);
 
 // Whether a command succeeds, without a word of what it says.
-bool succeeds(const std::string& command);
+bool succeeds(const Command& command);
+
+// Between the two, a signal that would end the compiler only keeps further commands from being run; the second obeys it.
+void holdSignals();
+void obeySignals();
 
 }

@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 
 FOLDERS="shalimar shalimar/parser shalimar/sema shalimar/irgen shalimar/interface shalimar/backend"
 INCLUDES=$(for folder in $FOLDERS; do printf -- "-I%s " "$folder"; done)
+PYTHON=python3; "$PYTHON" -c "" 2> /dev/null || PYTHON=python   # Windows has a python3 that only names a shop
+"$PYTHON" tests/layers.py > /dev/null || { "$PYTHON" tests/layers.py; exit 1; }
 WORK="$OUT/work"
 rm -rf "$WORK"; mkdir -p "$WORK"
 
@@ -20,10 +22,6 @@ for folder in $FOLDERS; do
         "$TOOLCHAIN/bin/masm" -t x64 "$WORK/$stem.asm" -o "$WORK/$stem.obj"
     done
 done
-
-# cpp11 2.14 lets the linker merge the destructors of two files' classes of one name, though each is in an unnamed namespace.
-SHARED=$(cat "$WORK"/*.asm | tr -d '\r' | grep '^PUBLIC.*_GLOBAL__N_1' | sort | uniq -d)
-[ -z "$SHARED" ] || { echo "build-windows.sh: classes of one name in two files: $SHARED" >&2; exit 1; }
 
 LIB="$TOOLCHAIN/lib/x86_64-windows"
 "$TOOLCHAIN/bin/link" /nologo /subsystem:console /stack:8388608 "/out:$OUT/shalimar.exe" "$WORK"/*.obj \

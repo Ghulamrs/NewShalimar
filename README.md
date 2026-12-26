@@ -21,7 +21,7 @@ TOOLCHAIN=gride-toolchain python3 tests/interface.py . gride-toolchain/bin/sim67
 | Option | Does |
 |---|---|
 | `-o <path>` | Names the program, or what `-S` or `-c` writes |
-| `-S`, `-c` | Stops at the assembly text, or the object file |
+| `-S`, `-c` | Stops at the assembly text, or the object file. For a program that calls C or C++, `-S` also writes each checked bridge as `<output>.bridge<N>` with the output's ending, and names them in the first lines of the assembly; `-c` is refused |
 | `--version`, `--help` | Prints the version, or the options, and stops |
 | `-g` | Tells a debugger the lines, functions and variables |
 | `--debug` | Links the runtime that GRIDE's debugger can stop at a line |

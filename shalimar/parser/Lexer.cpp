@@ -36,29 +36,29 @@ const Keyword kKeywords[] = {
     {"int", Token::Int},       {"real", Token::Real},         {"char", Token::Char}
 };
 
-struct Scalar {
+struct CodePoint {
     unsigned long          value;
     std::string::size_type length;
-    Scalar(unsigned long codePoint, std::string::size_type byteCount) : value(codePoint), length(byteCount) {}
+    CodePoint(unsigned long codePoint, std::string::size_type byteCount) : value(codePoint), length(byteCount) {}
 };
 
-Scalar decodeUtf8(const std::string& s, std::string::size_type i) {
+CodePoint decodeUtf8(const std::string& s, std::string::size_type i) {
     const auto first = static_cast<unsigned char>(s[i]);
     std::string::size_type extra = 0;
     unsigned long value = 0;
-    if (first < 0x80) return Scalar(first, 1);
+    if (first < 0x80) return CodePoint(first, 1);
     else if ((first & 0xE0) == 0xC0) { extra = 1; value = first & 0x1Fu; }
     else if ((first & 0xF0) == 0xE0) { extra = 2; value = first & 0x0Fu; }
     else if ((first & 0xF8) == 0xF0) { extra = 3; value = first & 0x07u; }
-    else return Scalar(first, 1);
+    else return CodePoint(first, 1);
 
-    if (i + extra >= s.size()) return Scalar(first, 1);
+    if (i + extra >= s.size()) return CodePoint(first, 1);
     for (std::string::size_type k = 1; k <= extra; ++k) {
         const auto next = static_cast<unsigned char>(s[i + k]);
-        if ((next & 0xC0) != 0x80) return Scalar(first, 1);
+        if ((next & 0xC0) != 0x80) return CodePoint(first, 1);
         value = (value << 6) | (next & 0x3Fu);
     }
-    return Scalar(value, extra + 1);
+    return CodePoint(value, extra + 1);
 }
 
 std::string codePointName(unsigned long value) {
@@ -316,7 +316,7 @@ private:
             break;
         }
 
-        const Scalar s = decodeUtf8(src_, at_);
+        const CodePoint s = decodeUtf8(src_, at_);
         return fail("Unexpected character '" + src_.substr(at_, s.length) + "' (" + codePointName(s.value) + ")");
     }
 };

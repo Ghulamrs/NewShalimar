@@ -198,14 +198,34 @@ def tools():
     expect("a build that fails writes nothing", not run.made)
     run = Run("--target=tms6747", "--toolchain=tools", "a.shm", a_shm=SOUND, environment={"SHALIMAR_AS": "my tools/asm"})
     expect("SHALIMAR_AS names the assembler", run.status == 2 and "my tools/asm" in run.err and "asm6x" not in run.err)
+    if SYSTEM:
+        expect("no shell is asked for a tool: " + run.err, run.err.startswith("shalimar: cannot start my tools/asm - ") and run.err.count("\n") == 2)
+        with tempfile.TemporaryDirectory() as folder:
+            recorder = Path(folder, "recorder")
+            recorder.write_text("#!/bin/sh\nfor word in \"$@\"; do echo \"<$word>\"; done\nexit 1\n")
+            recorder.chmod(0o755)
+            name = "it's $(touch made) `touch made` %PATH% \"x\" ;&|<>*?~ .obj"
+            run = Run("--target=tms6747", "--toolchain=tools", "-c", "a.shm", "-o", name, a_shm=SOUND, environment={"SHALIMAR_AS": str(recorder)})
+        words = re.findall(r"^<(.*)>$", run.out, re.M)
+        expect("a tool is given each word as it is: %s" % words, run.status == 2 and words[1:] == ["-o", name] and not run.made)
 
 
 def foreign():
     declared = "uses <real> = half(x: real)\n" + SOUND.replace("6 * 7", "half(3.0)")
     exact, narrow = "double half(double x);\n", "float half(float x);\n"
-    for option in ("-S", "-c"):
-        run = Run(option, "a.shm", a_shm=declared, half_h=exact)
-        expect("no part alone of a program that calls C: " + run.err, run.status == 2 and "'half'" in run.err and not run.made)
+    run = Run("-c", "a.shm", a_shm=declared, half_h=exact)
+    expect("no object alone of a program that calls C: " + run.err, run.status == 2 and "'half'" in run.err and not run.made)
+    run = Run("-S", "--target=tms6747", "--toolchain=tools", "a.shm", a_shm=declared, half_h=exact, tools__readme_txt="empty")
+    expect("no assembly of a program that calls C when no compiler can check the call", run.status == 2 and "cpp11" in run.err and not run.made)
+    if SYSTEM:
+        run = Run("-S", "a.shm", a_shm=declared, half_h=exact)
+        expect("-S writes the program and its checked bridge: %s %s" % (sorted(run.made), run.err), run.status == 0 and
+               sorted(run.made) == ["a.bridge0.s", "a.s"] and "bridge a.bridge0.s\n" in run.made["a.s"].split("\n", 1)[0] + "\n" and
+               "shmx_half" in run.made["a.bridge0.s"])
+        run = Run("-S", "a.shm", a_shm=declared, half_h=narrow)
+        expect("-S writes nothing of an unsafe call to C", run.status == 2 and "float cannot hold every real" in run.err and not run.made)
+        run = Run("-S", "a.shm", "-o", "out/a.s", a_shm=declared, half_h=exact, out__a_bridge0_s="mine\n", out__keep_txt="mine\n")
+        expect("-S overwrites no file of the user's with a bridge: " + run.err, run.status == 2 and "a.bridge0.s" in run.err and not run.made)
     if SYSTEM:
         run = Run("--check", "a.shm", a_shm=declared, half_h=exact)
         expect("--check passes a sound call to C: " + run.err, run.status == 0 and not run.err and not run.made)

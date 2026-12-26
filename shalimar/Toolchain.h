@@ -5,6 +5,7 @@
 #pragma once
 
 #include "Target.h"
+#include "Tools.h"
 #include "WorkFolder.h"
 
 #include <string>
@@ -55,11 +56,11 @@ private:
 
     // The same for the assembler and the linker, each of which a variable may name by its path.
     std::string grideOr(const char* variable, const std::string& name) const;
-    std::string compiling(bool isCpp, const std::string& source, const std::string& folder, const std::string& assembly) const;
-    std::string linkingSystem(const std::string& objects, const std::string& output) const;
+    Command compiling(bool isCpp, const std::string& source, const std::string& folder, const std::string& assembly) const;
+    Command linkingSystem(const std::vector<std::string>& objects, const std::string& output) const;
     bool gathered(const std::string& program) const;
-    std::string linkingWindows(const std::string& objects, const std::string& output) const;
-    std::string linkingTms6747(const std::string& objects, const std::string& output, const std::string& commands) const;
+    Command linkingWindows(const std::vector<std::string>& objects, const std::string& output) const;
+    Command linkingTms6747(const std::vector<std::string>& objects, const std::string& output, const std::string& commands, const std::string& map) const;
 };
 
 }

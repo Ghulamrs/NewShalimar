@@ -3,6 +3,8 @@
 // ISO C++14.
 #include "Tools.h"
 
+#include <cerrno>
+#include <csignal>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -10,21 +12,81 @@
 #ifdef _WIN32
 #include <direct.h>
 #else
+#include <fcntl.h>
+#include <spawn.h>
+#include <sys/wait.h>
 #include <unistd.h>
+
+extern "C" char** environ;
 #endif
 
 namespace shalimar {
 
 namespace {
 
+const int kNotStarted = -1;
+
+const int kSignals[] = {SIGINT, SIGTERM,
+#ifdef SIGHUP
+                        SIGHUP,
+#endif
+#ifdef SIGPIPE
+                        SIGPIPE,
+#endif
+};
+volatile std::sig_atomic_t heldSignal = 0;
+
+extern "C" void hold(int signal) { heldSignal = signal; }
+
 bool exists(const std::string& path) { return std::ifstream(path.c_str()).good(); }
 
-// cmd takes the first and last quotes off a command line, so it is given a pair to take.
 #ifdef _WIN32
-std::string shellLine(const std::string& command) { return "\"" + command + "\""; }
+// GRIDE's runtime starts a program through cmd alone, which puts a variable's value for %NAME% even between quotes.
+// A ^ ends that, and only outside them.
+std::string word(const std::string& text) {
+    std::string out = "\"";
+    for (char c : text) out += c == '%' ? "\"^%\"" : std::string(1, c);
+    return out + "\"";
+}
+
+// cmd takes the first and last quotes off a command line, so it is given a pair to take.
+int status(const Command& command, const std::string& line, bool isQuiet) {
+    return command.empty() ? kNotStarted : std::system(("\"" + line + (isQuiet ? " > nul 2>&1" : "") + "\"").c_str());
+}
 #else
-std::string shellLine(const std::string& command) { return command; }
+// Only for showing a command: nothing here reads it again.
+std::string word(const std::string& text) {
+    if (!text.empty() && text.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_+-=:,./@") == std::string::npos) return text;
+    std::string out = "'";
+    for (char c : text) out += c == '\'' ? "'\\''" : std::string(1, c);
+    return out + "'";
+}
+
+int status(const Command& command, const std::string&, bool isQuiet) {
+    std::vector<char*> words;
+    for (const std::string& each : command) words.push_back(const_cast<char*>(each.c_str()));
+    words.push_back(nullptr);
+
+    posix_spawn_file_actions_t actions;
+    if (command.empty() || posix_spawn_file_actions_init(&actions) != 0) return kNotStarted;
+    if (isQuiet) {
+        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+        posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO);
+    }
+    pid_t child = 0;
+    int ended = kNotStarted;
+    if (posix_spawnp(&child, words[0], &actions, nullptr, words.data(), environ) == 0)
+        while (waitpid(child, &ended, 0) == -1 && errno == EINTR) {}
+    posix_spawn_file_actions_destroy(&actions);
+    return ended;
+}
 #endif
+
+std::string shown(const Command& command) {
+    std::string line;
+    for (const std::string& each : command) line += (line.empty() ? "" : " ") + word(each);
+    return line;
+}
 
 }
 
@@ -101,40 +163,27 @@ std::string folderOf(const std::string& path) {
     return slash == std::string::npos ? "." : path.substr(0, slash);
 }
 
-#ifdef _WIN32
-// cmd puts a variable's value for %NAME% even between quotes. A ^ ends that, and only outside them.
-std::string quoted(const std::string& path) {
-    std::string out = "\"";
-    for (char c : path) out += c == '%' ? "\"^%\"" : std::string(1, c);
-    return out + "\"";
-}
-#else
-std::string quoted(const std::string& path) {
-    std::string out = "'";
-    for (char c : path) out += c == '\'' ? "'\\''" : std::string(1, c);
-    return out + "'";
-}
-#endif
-
-std::string quotedAll(const std::vector<std::string>& paths) {
-    std::string out;
-    for (const std::string& path : paths) out += " " + quoted(path);
-    return out;
-}
-
-bool run(const std::string& command) {
-    if (std::system(shellLine(command).c_str()) == 0) return true;
-    std::cerr << "shalimar: a build step failed - the command was:\n  " << command << "\n";
+bool run(const Command& command) {
+    const std::string line = shown(command);
+    const int ended = heldSignal ? kNotStarted : status(command, line, false);
+    if (ended == 0) return true;
+    if (heldSignal) return false;
+    std::cerr << "shalimar: " << (ended == kNotStarted && !command.empty() ? "cannot start " + command[0] : "a build step failed")
+              << " - the command was:\n  " << line << "\n";
     return false;
 }
 
-bool succeeds(const std::string& command) {
-#ifdef _WIN32
-    const char* const nowhere = " > nul 2>&1";
-#else
-    const char* const nowhere = " > /dev/null 2>&1";
-#endif
-    return std::system(shellLine(command + nowhere).c_str()) == 0;
+bool succeeds(const Command& command) { return !heldSignal && status(command, shown(command), true) == 0; }
+
+void holdSignals() {
+    for (int each : kSignals)
+        if (std::signal(each, hold) == SIG_IGN) std::signal(each, SIG_IGN);
+}
+
+void obeySignals() {
+    for (int each : kSignals)
+        if (std::signal(each, SIG_DFL) == SIG_IGN) std::signal(each, SIG_IGN);
+    if (heldSignal) std::raise(heldSignal);
 }
 
 }

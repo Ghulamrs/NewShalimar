@@ -41,14 +41,14 @@ public:
         return toolchain_.assemble(assembly(name), object) ? object : "";
     }
 
+    std::string assembly(const std::string& name) { return work_.file(name + toolchain_.target().assembly); }
+
 private:
     const Toolchain& toolchain_;
     WorkFolder&      work_;
     int              made_ = 0;
 
     std::string next() { return "foreign" + decimal(made_++); }
-
-    std::string assembly(const std::string& name) { return work_.file(name + toolchain_.target().assembly); }
 
     bool compile(bool isCpp, const std::string& source, const std::string& folder, const std::string& name) {
         return toolchain_.compile(isCpp, source, folder, assembly(name));
@@ -78,6 +78,16 @@ bool checkForeign(const Toolchain& toolchain, WorkFolder& work, const std::vecto
     Compiler compiler(toolchain, work);
     for (const Bridge& bridge : bridges)
         if (compiler.bridge(bridge).empty()) return false;
+    return true;
+}
+
+bool translateForeign(const Toolchain& toolchain, WorkFolder& work, const std::vector<Bridge>& bridges, std::vector<std::string>& assemblies) {
+    Compiler compiler(toolchain, work);
+    for (const Bridge& bridge : bridges) {
+        const std::string name = compiler.bridge(bridge);
+        if (name.empty()) return false;
+        assemblies.push_back(compiler.assembly(name));
+    }
     return true;
 }
 

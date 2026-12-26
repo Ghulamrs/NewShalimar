@@ -9,10 +9,10 @@ namespace shalimar {
 namespace {
 
 const Target kTargets[] = {
-    {Target::X64Windows, "x86_64-windows", ".asm", ".obj", ".exe", 0x800000, false, true},
-    {Target::X64Linux, "x86_64-linux", ".s", ".o", "", 0x800000, true, true},
-    {Target::Arm64Darwin, "arm64-darwin", ".s", ".o", "", 0x800000, true, true},
-    {Target::Tms6747, "tms6747", ".s", ".obj", ".out", 0x100000, false, false}
+    {Target::X64Windows, "x86_64-windows", ".asm", ".obj", ".exe", "; ", 0x800000, false, true},
+    {Target::X64Linux, "x86_64-linux", ".s", ".o", "", "# ", 0x800000, true, true},
+    {Target::Arm64Darwin, "arm64-darwin", ".s", ".o", "", "// ", 0x800000, true, true},
+    {Target::Tms6747, "tms6747", ".s", ".obj", ".out", "; ", 0x100000, false, false}
 };
 const int kTargetCount = static_cast<int>(sizeof kTargets / sizeof kTargets[0]);
 

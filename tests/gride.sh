@@ -3,6 +3,7 @@
 # The cases through GRIDE's toolchain: TOOLCHAIN=<folder> sh tests/gride.sh [folder of cases ...]
 #   tms6747          asm6x, lnk6x, then sim6747 runs the image: it must print <name>.expected,
 #                    or <name>.tms6747 where that target has its own answer
+#                    a case the compiler refuses is counted; one it takes must have an .expected
 #   x86_64-windows   masm, link; with RUN_WINDOWS=<how to run an .exe> it must print <name>.expected too
 cd "$(dirname "$0")/.."
 : "${TOOLCHAIN:?name the folder gride-toolchain.sh made with TOOLCHAIN=}"
@@ -16,10 +17,11 @@ for folder in "$@"; do
 for case in "$folder"/*.shm; do
     name=$(basename "$case" .shm)
     expected="${case%.shm}.expected"
-    [ -f "$expected" ] || continue
 
     if ./shalimar.exe --check --target=tms6747 "$case" > /dev/null 2>&1; then
-        if ./shalimar.exe --target=tms6747 --toolchain="$TOOLCHAIN" "$case" -o "$OUT/$name.out" > "$OUT/$name.c6x" 2>/dev/null; then
+        if [ ! -f "$expected" ]; then
+            failed "$case" "compiles, and no .expected says what it prints"
+        elif ./shalimar.exe --target=tms6747 --toolchain="$TOOLCHAIN" "$case" -o "$OUT/$name.out" > "$OUT/$name.c6x" 2>/dev/null; then
             "$TOOLCHAIN/bin/sim6747" --run "$OUT/$name.out" >> "$OUT/$name.c6x" 2>&1 < /dev/null
             answer="${case%.shm}.tms6747"; [ -f "$answer" ] || answer="$expected"
             if cmp -s "$answer" "$OUT/$name.c6x"; then ran=$((ran + 1)); else failed "$case" "tms6747 output"; fi
@@ -29,6 +31,7 @@ for case in "$folder"/*.shm; do
     else
         refused=$((refused + 1))
     fi
+    [ -f "$expected" ] || continue
 
     ./shalimar.exe --check --target=x86_64-windows "$case" > /dev/null 2>&1 || continue
     if ! ./shalimar.exe --target=x86_64-windows --toolchain="$TOOLCHAIN" "$case" -o "$OUT/$name.exe" > "$OUT/$name.win" 2>/dev/null; then

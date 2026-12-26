@@ -17,6 +17,7 @@ struct Target {
     const char*  assembly;   // the endings of the files written
     const char*  object;
     const char*  program;
+    const char*  comment;    // begins a line that says nothing to the assembler
     std::int64_t stack;      // the bytes a program is linked with
     bool         isSystem;   // the system's own C and C++ compilers finish its programs, on that system
     bool         isHosted;   // it has files, and the whole of C's library under its own names

@@ -3,7 +3,9 @@
 # Every case must draw its recorded diagnostics (<name>.check) and be refused
 # exactly when they hold an error; a sound case must then print <name>.expected.
 # An example has no .check: it must draw no diagnostics at all.
+# The stack is set to the usual 8 MB, so that tests/load/stack_full does not depend on who starts this: GNU Make 3.81 raises the limit.
 cd "$(dirname "$0")/.."
+ulimit -s 8192 2> /dev/null
 mkdir -p tests/out
 pass=0; fail=0
 failed() { fail=$((fail + 1)); echo "FAIL $1 ($2)"; }
