@@ -133,7 +133,7 @@ with tempfile.TemporaryDirectory() as folder:
         elif shutil.which("lldb"):
             lldb(program)
         elif shutil.which("gdb"):
-            gdb_like(program, "gdb", ["gdb", "-q", "-nx"], in_c)
+            gdb_like(program, "gdb", ["gdb", "-q", "-nx", "-ex", "set width 0"], in_c)
         stepped("the program", [build(folder, [], ".exe", "--debug")])
     if TOOLCHAIN and tool(TOOLCHAIN, "sim6747"):
         program = build(folder, ["--target=tms6747"], ".out")
