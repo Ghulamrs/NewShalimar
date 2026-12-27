@@ -6,8 +6,8 @@ CXX      ?= g++
 CXXFLAGS ?= -std=c++14 -pedantic -Wall -Wextra -Wshadow -Werror -O2
 BUILD    := build
 
-# The compiler's own folder, and the five inside it.
-FOLDERS  := shalimar shalimar/parser shalimar/sema shalimar/irgen shalimar/interface shalimar/backend
+# The compiler's own folder, and the six inside it.
+FOLDERS  := shalimar shalimar/parser shalimar/sema shalimar/irgen shalimar/interface shalimar/optimizer shalimar/backend
 INCLUDES := $(addprefix -I,$(FOLDERS))
 SOURCES  := $(wildcard $(addsuffix /*.cpp,$(FOLDERS)))
 OBJECTS  := $(patsubst %.cpp,$(BUILD)/%.o,$(SOURCES))

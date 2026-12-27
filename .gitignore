@@ -6,3 +6,6 @@ tests/out/
 tests/out-gride/
 gride-toolchain/
 tests/out-tms6747/
+levels-out/
+chance-out/
+speed/out/

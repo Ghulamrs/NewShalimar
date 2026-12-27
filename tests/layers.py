@@ -1,4 +1,4 @@
-# layers.py - 2026-12-26 - G. R. Akhtar
+# layers.py - 2026-12-27 - G. R. Akhtar
 # Which part of the compiler may include which: python3 tests/layers.py
 # The table of section 30 of the design document, checked against every #include in shalimar; and no two files
 # may give one name to classes in their unnamed namespaces, which GRIDE's cpp11 2.14 lets the linker merge.
@@ -8,10 +8,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "shalimar"
 PARTS = {"Source": "common", "Diag": "common", "Text": "common", "Tools": "common", "WorkFolder": "common", "Target": "common",
-         "Toolchain": "common", "Types": "tree", "Ast": "tree", "Ir": "ir", "main": "driver", "Build": "driver", "Prelude": "driver"}
+         "Toolchain": "common", "Types": "tree", "Ast": "tree", "Ir": "ir", "Flow": "ir", "main": "driver", "Build": "driver", "Prelude": "driver"}
 MAY = {"common": "", "tree": "common", "parser": "common tree", "interface": "common tree", "sema": "common tree interface", "ir": "common",
-       "irgen": "common ir tree sema interface", "backend": "common ir", "driver": "common tree parser interface sema ir irgen backend"}
-SHARED = {"BackEnd", "Lower", "Debug", "Dwarf", "CodeView"}   # what the emitters share; none of them includes another
+       "irgen": "common ir tree sema interface", "optimizer": "common ir", "backend": "common ir",
+       "driver": "common tree parser interface sema ir irgen optimizer backend"}
+SHARED = {"BackEnd", "Lower", "Registers", "Debug", "Dwarf", "CodeView"}   # what the emitters share; none of them includes another
 
 SOURCES = sorted(path for path in ROOT.rglob("*") if path.suffix in (".h", ".cpp", ".inc"))
 faults = []

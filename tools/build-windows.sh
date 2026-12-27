@@ -8,7 +8,7 @@ mkdir -p "${2:?name the output folder}"
 OUT=$(cd "$2" && pwd)
 cd "$(dirname "$0")/.."
 
-FOLDERS="shalimar shalimar/parser shalimar/sema shalimar/irgen shalimar/interface shalimar/backend"
+FOLDERS="shalimar shalimar/parser shalimar/sema shalimar/irgen shalimar/interface shalimar/optimizer shalimar/backend"
 INCLUDES=$(for folder in $FOLDERS; do printf -- "-I%s " "$folder"; done)
 PYTHON=python3; "$PYTHON" -c "" 2> /dev/null || PYTHON=python   # Windows has a python3 that only names a shop
 "$PYTHON" tests/layers.py > /dev/null || { "$PYTHON" tests/layers.py; exit 1; }
